@@ -57,7 +57,7 @@ The CLI entrypoint is `cli/zeus.js`. The authoritative command list is generated
 - guarded mutation: `zeus write-sql`, `zeus insert`, `zeus update`, `zeus delete`
 - local presentation/integration: `zeus serve`, `zeus mcp`
 
-The runtime requires Node.js 20 or later.
+The runtime requires Node.js 20.19.0 or later within Node 20, or Node.js 22 and newer.
 
 ### 2.2 Java Helpers
 

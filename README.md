@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white">
+  <img alt="Node.js 20.19 or 22+" src="https://img.shields.io/badge/Node.js-20.19%20%7C%2022%2B-339933?logo=nodedotjs&logoColor=white">
   <img alt="Java 11+" src="https://img.shields.io/badge/Java-11%2B-blue?logo=openjdk&logoColor=white">
   <img alt="IBM i" src="https://img.shields.io/badge/Platform-IBM%20i%20%2F%20AS%2F400-1F70C1">
   <img alt="Db2" src="https://img.shields.io/badge/Database-Db2%20for%20i-0F62FE">
@@ -122,7 +122,7 @@ Wichtige Leitplanken:
 
 ### Voraussetzungen
 
-- Node.js 20 oder neuer
+- Node.js 20 ab 20.19.0 oder Node.js 22 und neuer
 - Java 11 oder neuer für JT400-/Db2-nahe Funktionen
 - optional: IBM-i-Zugang für Fetch-, Discovery- oder Db2-Workflows
 
@@ -887,7 +887,7 @@ Key guardrails:
 
 ### Requirements
 
-- Node.js 20 or newer
+- Node.js 20.19.0 or later within Node 20, or Node.js 22 and newer
 - Java 11 or newer for JT400/Db2-related features
 - optional: IBM i access for fetch, discovery, or Db2 workflows
 

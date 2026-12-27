@@ -12,7 +12,7 @@ extern abgelegten Lizenz.
 
 ## Einmalige Vorbereitung unter Windows
 
-Voraussetzung ist Node.js 20 oder neuer. Es gibt eine aktive Codebasis:
+Voraussetzung ist Node.js 20 ab 20.19.0 oder Node.js 22 und neuer. Es gibt eine aktive Codebasis:
 
 ```powershell
 cd C:\Java\workspace-java\zeus-rpg-promptkit

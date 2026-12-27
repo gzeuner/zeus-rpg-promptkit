@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
 const MarkdownIt = require('markdown-it');
-const { parse } = require('parse5');
 const { validateWorkspacePath } = require('../generationValidation/pathSafety');
 const { sanitizeValue } = require('../security/secretMasking');
 const { redactAgentText, buildExperienceIntelligence } = require('../agent/agentExperience');
@@ -94,7 +93,7 @@ function classifySection(heading) {
   return 'observation';
 }
 
-function extractChunks(text, format, sourceHash) {
+function extractChunks(text, format, sourceHash, parseHtml) {
   const chunks = [];
   let heading = '';
   function add(raw, startLine, endLine) {
@@ -160,12 +159,12 @@ function extractChunks(text, format, sourceHash) {
       }
       for (const child of node.childNodes || []) visit(child, depth + 1);
     }
-    visit(parse(text, { sourceCodeLocationInfo: true }));
+    visit(parseHtml(text, { sourceCodeLocationInfo: true }));
   }
   return chunks;
 }
 
-function previewSessionKnowledge({
+async function previewSessionKnowledge({
   cwd = process.cwd(),
   files,
   sessionId,
@@ -194,6 +193,7 @@ function previewSessionKnowledge({
     );
     const format = extension === '.md' ? 'markdown' : 'html';
     const parser = format === 'markdown' ? 'markdown-it' : 'parse5';
+    const parseHtml = format === 'html' ? (await import('parse5')).parse : undefined;
     const source = {
       path: input.relativePath,
       sha256: input.hash,
@@ -203,7 +203,7 @@ function previewSessionKnowledge({
     };
     sources.push(source);
     chunks.push(
-      ...extractChunks(input.text, format, input.hash).map(chunk => ({
+      ...extractChunks(input.text, format, input.hash, parseHtml).map(chunk => ({
         ...chunk,
         chunkId: sha256(JSON.stringify([input.relativePath, chunk.chunkId])).slice(0, 32),
         sourceHash: input.hash,
@@ -257,8 +257,8 @@ function writeArtifact(cwd, file, value) {
   return { path: file, hash: sha256(bytes) };
 }
 
-function importSessionKnowledge(options) {
-  const preview = previewSessionKnowledge(options);
+async function importSessionKnowledge(options) {
+  const preview = await previewSessionKnowledge(options);
   const file = artifactPath(preview.candidate.candidateId, 'candidate');
   const location = safeLocation(options.cwd || process.cwd(), file);
   const written = fs.existsSync(location.absolutePath)
@@ -270,7 +270,7 @@ function importSessionKnowledge(options) {
       operation: 'session-import',
       path: file,
       candidateHash: written.hash,
-      candidate: readCandidate(
+      candidate: await readCandidate(
         options.cwd || process.cwd(),
         preview.candidate.candidateId,
         written.hash
@@ -287,7 +287,7 @@ function importSessionKnowledge(options) {
   };
 }
 
-function readCandidate(cwd, candidateId, expectedHash) {
+async function readCandidate(cwd, candidateId, expectedHash) {
   const file = readBounded(cwd, artifactPath(candidateId, 'candidate'));
   requireCondition(file.hash === expectedHash, 'candidate hash changed; review again');
   const candidate = JSON.parse(file.text);
@@ -301,7 +301,7 @@ function readCandidate(cwd, candidateId, expectedHash) {
       candidate.authority === 'advisory',
     'unsupported candidate contract'
   );
-  const current = previewSessionKnowledge({
+  const current = await previewSessionKnowledge({
     cwd,
     files: candidate.sources.map(source => source.path),
     sessionId: candidate.sessionId,
@@ -348,7 +348,7 @@ function readRegression(cwd, file, candidateHash, chunkIds) {
   };
 }
 
-function reviewSessionKnowledge({
+async function reviewSessionKnowledge({
   cwd = process.cwd(),
   candidateId,
   expectedHash,
@@ -356,7 +356,7 @@ function reviewSessionKnowledge({
   chunkIds,
   regressionFile,
 } = {}) {
-  const candidate = readCandidate(cwd, candidateId, expectedHash);
+  const candidate = await readCandidate(cwd, candidateId, expectedHash);
   requireCondition(
     Array.isArray(chunkIds) &&
       chunkIds.length > 0 &&
@@ -390,7 +390,7 @@ function reviewSessionKnowledge({
   };
 }
 
-function verifyPublication(cwd, publication) {
+async function verifyPublication(cwd, publication) {
   requireCondition(
     publication.schemaVersion === 1 && publication.kind === 'session-knowledge-publication',
     'unsupported publication contract'
@@ -405,7 +405,7 @@ function verifyPublication(cwd, publication) {
       review.decision === 'approved-local-only',
     'unsupported review contract'
   );
-  const candidate = readCandidate(cwd, publication.candidateId, review.candidateHash);
+  const candidate = await readCandidate(cwd, publication.candidateId, review.candidateHash);
   requireCondition(
     JSON.stringify(candidate.scope) === JSON.stringify(publication.scope),
     'publication scope changed'
@@ -428,7 +428,7 @@ function verifyPublication(cwd, publication) {
   return { candidate, review };
 }
 
-function publishSessionKnowledge({
+async function publishSessionKnowledge({
   cwd = process.cwd(),
   candidateId,
   expectedReviewHash,
@@ -438,7 +438,7 @@ function publishSessionKnowledge({
   const reviewFile = readBounded(cwd, artifactPath(candidateId, 'review'));
   requireCondition(reviewFile.hash === expectedReviewHash, 'review hash changed');
   const review = JSON.parse(reviewFile.text);
-  const candidate = readCandidate(cwd, candidateId, review.candidateHash);
+  const candidate = await readCandidate(cwd, candidateId, review.candidateHash);
   const ttl = Date.parse(expiresAt) - Date.parse(now);
   requireCondition(
     Number.isFinite(ttl) && ttl > 0 && ttl <= 365 * 86400000,
@@ -454,7 +454,7 @@ function publishSessionKnowledge({
     publishedAt: now,
     expiresAt: new Date(expiresAt).toISOString(),
   };
-  verifyPublication(cwd, publication);
+  await verifyPublication(cwd, publication);
   const written = writeArtifact(cwd, artifactPath(candidateId, 'published'), publication);
   return {
     ok: true,
@@ -499,7 +499,7 @@ function revokeSessionKnowledge({ cwd = process.cwd(), candidateId, expectedHash
   return { ok: true, operation: 'session-revoke', candidateId };
 }
 
-function querySessionKnowledge({
+async function querySessionKnowledge({
   cwd = process.cwd(),
   goal,
   scope,
@@ -543,7 +543,7 @@ function querySessionKnowledge({
         )
       )
         continue;
-      const { candidate, review } = verifyPublication(cwd, publication);
+      const { candidate, review } = await verifyPublication(cwd, publication);
       for (const chunk of candidate.chunks.filter(value =>
         review.chunkIds.includes(value.chunkId)
       )) {
