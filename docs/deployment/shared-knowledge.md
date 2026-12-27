@@ -73,6 +73,9 @@ imports are enabled on a production host.
 
 ## Connect MCP clients
 
+[Run the Docker pilot](shared-knowledge-pilot.md) to start the reader and the
+operator listener with a configured identity provider.
+
 `createSharedKnowledgeHttpHandler` from `zeus-rpg-promptkit/shared-knowledge-mcp`
 is a read-only Streamable HTTP adapter for an authenticated host. Mount it at
 the host's MCP endpoint and pass a read-only service and an `authenticate` callback. The callback validates the request

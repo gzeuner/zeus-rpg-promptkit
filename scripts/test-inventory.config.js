@@ -41,6 +41,7 @@ module.exports = {
       'tests/project-intelligence-publication.test.js',
       'tests/project-intelligence-shared-knowledge.test.js',
       'tests/mcp-shared-knowledge-http.test.js',
+      'tests/shared-knowledge-pilot.test.js',
       'tests/contribution-publication.test.js',
       'tests/provider-contribution.test.js',
       'tests/verification-receipt.test.js',
