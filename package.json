@@ -9,6 +9,7 @@
     "./module-contract-test": "./src/modules/contractTestKit.js",
     "./project-intelligence-contracts": "./src/projectIntelligence/index.js",
     "./project-intelligence": "./src/projectIntelligence/index.js",
+    "./shared-knowledge-mcp": "./src/mcp/sharedKnowledgeHttp.js",
     "./generation-assurance": "./src/generationAssurance/index.js",
     "./db2-test-intelligence": "./src/db2TestIntelligence/index.js",
     "./ibmi-validation": "./src/ibmiValidation/index.js",

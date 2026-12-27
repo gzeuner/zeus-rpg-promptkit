@@ -179,16 +179,7 @@ function fullIndex(input = {}, ctx = {}) {
       trustedRoots: resolveTrustedRootsForEngine(input),
       readOnly: false,
     });
-    const result = engine.fullRebuild();
-    if (
-      result.counts &&
-      result.counts.sourceUnits > Number(resourcePolicy.maxSourceUnitsPerProject)
-    ) {
-      return failOp(
-        REASON_CODES.POLICY_DENIED,
-        'Source unit count exceeds commercial resource policy maximum.'
-      );
-    }
+    const result = engine.fullRebuild({ maxSourceUnits: resourcePolicy.maxSourceUnitsPerProject });
     return okOp({
       operation: 'full-index',
       published: Boolean(result.published),
@@ -226,7 +217,9 @@ function incrementalUpdate(input = {}, ctx = {}) {
       trustedRoots: resolveTrustedRootsForEngine(input),
       readOnly: false,
     });
-    const result = engine.incrementalUpdate();
+    const result = engine.incrementalUpdate({
+      maxSourceUnits: resourcePolicy.maxSourceUnitsPerProject,
+    });
     return okOp({
       operation: 'incremental-update',
       published: Boolean(result.published),

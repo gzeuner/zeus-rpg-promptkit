@@ -158,7 +158,7 @@ function selectTransportStrategy(options, networkProfile) {
  * Enhanced transport attempt with diagnostics
  *
  * @param {Array} strategies Transport strategies to try
- * @param {Function} transportFn Function that tries a transport
+ * @param {Function} transportFn Function receiving the transport and its timeout signal
  * @param {Object} options
  * @returns {Object} Result with diagnostics
  */
@@ -177,12 +177,17 @@ async function executeWithTransportDiagnostics(strategies, transportFn, options 
     }
 
     let timeoutId;
+    const controller = new AbortController();
     try {
       const result = await Promise.race([
-        transportFn(strategy),
         new Promise((_, reject) => {
-          timeoutId = setTimeout(() => reject(new Error(`Timeout (${timeout}ms)`)), timeout);
+          timeoutId = setTimeout(() => {
+            const error = new Error(`Timeout (${timeout}ms)`);
+            controller.abort(error);
+            reject(error);
+          }, timeout);
         }),
+        transportFn(strategy, controller.signal),
       ]);
 
       const elapsed = Date.now() - attemptStart;

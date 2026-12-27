@@ -157,7 +157,14 @@ function buildImportObservation(root, relativePath, rawBytesHash, contentHash, m
   };
 }
 
-function walkFiles(rootReal, baseRel, extensions, out) {
+function addInventoryFile(out, absolutePath, relativePath, maxFiles) {
+  if (out.length >= maxFiles) {
+    fail(REASON_CODES.POLICY_DENIED, 'Source unit count exceeds resource policy maximum');
+  }
+  out.push({ absolutePath, relativePath });
+}
+
+function walkFiles(rootReal, baseRel, extensions, out, maxFiles) {
   let entries;
   try {
     entries = fs.readdirSync(rootReal, { withFileTypes: true });
@@ -187,27 +194,26 @@ function walkFiles(rootReal, baseRel, extensions, out) {
       }
       // Parent walk already constrained; re-check containment by prefix of realpath of root
       // Defer to caller registry for put; here skip non-file symlink targets that escape via fail later
+      let targetStat;
       try {
-        const st = fs.statSync(real);
-        if (st.isDirectory()) {
-          walkFiles(real, rel.replace(/\\/g, '/'), extensions, out);
-        } else if (st.isFile()) {
-          const posix = canonicalizeRelativePath(rel.replace(/\\/g, '/'));
-          if (shouldInclude(posix, extensions)) {
-            out.push({ absolutePath: real, relativePath: posix });
-          }
-        }
+        targetStat = fs.statSync(real);
       } catch {
         fail(REASON_CODES.SYMLINK_ESCAPE, 'symlink target is not accessible under trusted root');
+      }
+      if (targetStat.isDirectory()) {
+        walkFiles(real, rel.replace(/\\/g, '/'), extensions, out, maxFiles);
+      } else if (targetStat.isFile()) {
+        const posix = canonicalizeRelativePath(rel.replace(/\\/g, '/'));
+        if (shouldInclude(posix, extensions)) addInventoryFile(out, real, posix, maxFiles);
       }
       continue;
     }
     if (stat.isDirectory()) {
-      walkFiles(abs, rel.replace(/\\/g, '/'), extensions, out);
+      walkFiles(abs, rel.replace(/\\/g, '/'), extensions, out, maxFiles);
     } else if (stat.isFile()) {
       const posix = canonicalizeRelativePath(rel.replace(/\\/g, '/'));
       if (shouldInclude(posix, extensions)) {
-        out.push({ absolutePath: abs, relativePath: posix });
+        addInventoryFile(out, abs, posix, maxFiles);
       }
     }
   }
@@ -227,19 +233,32 @@ function buildSourceInventory({
   trustedRoots,
   extensions = DEFAULT_EXTENSIONS,
   hashMode = 'text',
+  maxSourceUnits,
 } = {}) {
   if (!Array.isArray(trustedRoots) || trustedRoots.length === 0) {
     fail(REASON_CODES.UNTRUSTED_ROOT, 'at least one trusted root is required');
   }
-  // Validate roots exist
+  if (
+    maxSourceUnits !== undefined &&
+    (!Number.isSafeInteger(maxSourceUnits) || maxSourceUnits < 0)
+  ) {
+    fail(REASON_CODES.SCHEMA_INVALID, 'Source unit limit must be a non-negative integer');
+  }
   createTrustedRootRegistry(trustedRoots);
 
-  const units = [];
+  let remaining = maxSourceUnits ?? Infinity;
+  const sourceLists = [];
   for (const root of trustedRoots) {
     const rootReal = realpathSafe(root.path);
-    const manifestState = readImportObservation(root);
     const files = [];
-    walkFiles(rootReal, '', extensions, files);
+    walkFiles(rootReal, '', extensions, files, remaining);
+    sourceLists.push({ root, rootReal, files });
+    remaining -= files.length;
+  }
+
+  const units = [];
+  for (const { root, rootReal, files } of sourceLists) {
+    const manifestState = readImportObservation(root);
     for (const file of files) {
       // Symlink escape: ensure real path stays under rootReal
       const realFile = realpathSafe(file.absolutePath);

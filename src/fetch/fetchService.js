@@ -22,6 +22,7 @@ const {
 const { downloadDirectory } = require('./sftpDownloader');
 const { downloadDirectoryViaJt400 } = require('./jt400Downloader');
 const { downloadDirectoryViaFtp } = require('./ftpDownloader');
+const { stageDownload, promoteDownload } = require('./downloadAttempt');
 const { buildImportManifest, writeImportManifest } = require('./importManifest');
 const { SOURCE_FILES_PRIORITY } = require('./memberDiscovery');
 const {
@@ -94,10 +95,11 @@ async function resolveMembersForFile(options, sourceFile, services = {}) {
 async function fetchSources(options, services = {}) {
   const exportMembersForSourceFileFn =
     services.exportMembersForSourceFileFn || exportMembersForSourceFile;
-  const downloadDirectoryFn = services.downloadDirectoryFn || downloadDirectory;
-  const downloadDirectoryViaJt400Fn =
-    services.downloadDirectoryViaJt400Fn || downloadDirectoryViaJt400;
-  const downloadDirectoryViaFtpFn = services.downloadDirectoryViaFtpFn || downloadDirectoryViaFtp;
+  const transportDownloaders = {
+    sftp: services.downloadDirectoryFn || downloadDirectory,
+    jt400: services.downloadDirectoryViaJt400Fn || downloadDirectoryViaJt400,
+    ftp: services.downloadDirectoryViaFtpFn || downloadDirectoryViaFtp,
+  };
   const writeImportManifestFn = services.writeImportManifestFn || writeImportManifest;
   const files = parseList(options.files, DEFAULT_SOURCE_FILES);
   const globalMembers = options.members ? parseList(options.members, []) : null;
@@ -206,38 +208,18 @@ async function fetchSources(options, services = {}) {
 
   const transportRun = await executeWithTransportDiagnostics(
     strategies,
-    async strategy => {
-      if (strategy === 'sftp') {
-        return downloadDirectoryFn({
+    (strategy, signal) =>
+      stageDownload(signal, localDir =>
+        transportDownloaders[strategy]({
           host: options.host,
-          port: options.port,
+          ...(strategy === 'jt400' ? {} : { port: options.port }),
           user: options.user,
           password: options.password,
           remoteDir: options.ifsDir,
-          localDir: options.out,
+          localDir,
           verbose: options.verbose,
-        });
-      }
-      if (strategy === 'jt400') {
-        return downloadDirectoryViaJt400Fn({
-          host: options.host,
-          user: options.user,
-          password: options.password,
-          remoteDir: options.ifsDir,
-          localDir: options.out,
-          verbose: options.verbose,
-        });
-      }
-      return downloadDirectoryViaFtpFn({
-        host: options.host,
-        port: options.port,
-        user: options.user,
-        password: options.password,
-        remoteDir: options.ifsDir,
-        localDir: options.out,
-        verbose: options.verbose,
-      });
-    },
+        })
+      ),
     {
       verbose: options.verbose,
       timeout: options.transportTimeoutMs,
@@ -254,6 +236,7 @@ async function fetchSources(options, services = {}) {
     );
   }
 
+  await promoteDownload(transportRun.result.stagingDir, localDestination);
   summary.downloadedCount = transportRun.result.downloadedCount || 0;
   summary.transportUsed = transportRun.transport;
   for (const attempt of transportRun.diagnostics || []) {

@@ -437,7 +437,7 @@ test('resource confirmation binds the reviewed job, reloads it and never infers 
       return true;
     },
   });
-  assert.equal(loads, 3);
+  assert.equal(loads, 4);
   assert.equal(calls, 1);
   assert.equal(result.status, 'completed');
   const other = jobProfile();
@@ -521,7 +521,7 @@ test('resource execution revalidates the approved job before every query', async
     executeResourceJob({
       plan,
       approve: plan.planHash,
-      loadPlan: () => (++loads === 1 ? plan : changed),
+      loadPlan: () => (++loads <= 2 ? plan : changed),
       services: {
         query: () => {
           calls++;
@@ -531,7 +531,37 @@ test('resource execution revalidates the approved job before every query', async
     }),
     error => error.code === 'RESOURCE_PLAN_CHANGED'
   );
-  assert.equal(loads, 2);
+  assert.equal(loads, 3);
+  assert.equal(calls, 1);
+});
+
+test('resource execution discards the last query result if its approved inputs change during the read', async () => {
+  const profile = jobProfile();
+  const job = {
+    goal: 'Metadata review',
+    resources: [{ ref: 'prod.metadata', schemas: ['DATA'], tables: ['ONE'] }],
+  };
+  const createPlan = jobFileHash =>
+    planResourceJob({ profile, job, cwd: os.tmpdir(), jobFileHash });
+  const plan = createPlan('a'.repeat(64));
+  let current = plan;
+  let calls = 0;
+  await assert.rejects(
+    executeResourceJob({
+      plan,
+      approve: plan.planHash,
+      loadPlan: () => current,
+      services: {
+        query: async () => {
+          calls++;
+          await Promise.resolve();
+          current = createPlan('b'.repeat(64));
+          return { rows: [{ COLUMN_NAME: 'EXAMPLE' }], columns: ['COLUMN_NAME'] };
+        },
+      },
+    }),
+    error => error.code === 'RESOURCE_PLAN_CHANGED'
+  );
   assert.equal(calls, 1);
 });
 

@@ -14,6 +14,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 const fs = require('fs');
 const path = require('path');
 const ftp = require('basic-ftp');
+const { downloadCompleteFile, validateDownloadName } = require('./downloadFile');
 
 async function downloadDirectoryViaFtp({
   host,
@@ -33,16 +34,7 @@ async function downloadDirectoryViaFtp({
     const list = await client.list(remotePath);
 
     for (const entry of list) {
-      const name = String(entry.name || '');
-      if (
-        !name ||
-        name === '.' ||
-        name === '..' ||
-        path.posix.basename(name) !== name ||
-        path.win32.basename(name) !== name
-      ) {
-        throw new Error('FTP listing contains an unsafe member name.');
-      }
+      const name = validateDownloadName(entry.name, 'FTP');
       const remoteChild = path.posix.join(remotePath, name);
       const localChild = path.join(localPath, name);
       const isDirectory =
@@ -56,7 +48,11 @@ async function downloadDirectoryViaFtp({
         if (verbose) {
           console.log(`[verbose] FTP download ${remoteChild} -> ${localChild}`);
         }
-        await client.downloadTo(localChild, remoteChild);
+        // The FTP listing parser also uses zero for files without a reported size.
+        const expectedSize = entry.size > 0 ? entry.size : undefined;
+        await downloadCompleteFile(localChild, expectedSize, stagingFile =>
+          client.downloadTo(stagingFile, remoteChild)
+        );
         downloadedCount += 1;
       }
     }

@@ -13,6 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 */
 const fs = require('fs');
 const path = require('path');
+const { downloadCompleteFile, validateDownloadName } = require('./downloadFile');
 
 // Lazy-require: ssh2-sftp-client wird erst beim ersten SFTP-Aufruf geladen.
 // Dadurch startet zeus.js auch ohne installierte npm-Abhängigkeiten (z. B. nach
@@ -49,8 +50,9 @@ async function downloadDirectory({
     const entries = await client.list(remotePath);
 
     for (const entry of entries) {
-      const remoteChild = path.posix.join(remotePath, entry.name);
-      const localChild = path.join(localPath, entry.name);
+      const name = validateDownloadName(entry.name, 'SFTP');
+      const remoteChild = path.posix.join(remotePath, name);
+      const localChild = path.join(localPath, name);
 
       if (entry.type === 'd') {
         await walk(remoteChild, localChild);
@@ -58,7 +60,9 @@ async function downloadDirectory({
         if (verbose) {
           console.log(`[verbose] Downloading ${remoteChild} -> ${localChild}`);
         }
-        await client.fastGet(remoteChild, localChild);
+        await downloadCompleteFile(localChild, entry.size, stagingFile =>
+          client.fastGet(remoteChild, stagingFile)
+        );
         downloadedCount += 1;
       }
     }

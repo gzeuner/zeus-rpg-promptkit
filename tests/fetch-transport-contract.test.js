@@ -13,7 +13,7 @@ function ignoreFixtureConnectionReset(error) {
   if (error.code !== 'ECONNRESET') throw error;
 }
 
-async function createLocalFtpFixture(fileName = 'PROGRAM_001.rpgle') {
+async function createLocalFtpFixture(fileName = 'PROGRAM_001.rpgle', retrievals = []) {
   const content = '**FREE\nDCL-F TABLE_001 DISK;\n';
   const commands = [];
   const controlServer = net.createServer(socket => {
@@ -53,10 +53,14 @@ async function createLocalFtpFixture(fileName = 'PROGRAM_001.rpgle') {
         const listing = line.includes('QRPGLESRC')
           ? `-rw-r--r-- 1 owner group ${Buffer.byteLength(content)} Jan 01 12:00 ${fileName}\r\n`
           : 'drwxr-xr-x 1 owner group 0 Jan 01 12:00 QRPGLESRC\r\n';
-        dataSocket.end(command === 'RETR' ? content : listing);
+        const outcome = command === 'RETR' ? retrievals.shift() : undefined;
+        const body = outcome ? content.slice(0, 5) : content;
+        dataSocket.end(command === 'RETR' ? body : listing);
         dataSocket.once('close', () => {
           transfer.server.close();
-          socket.write('226 Transfer complete\r\n');
+          socket.write(
+            outcome === 'aborted' ? '426 Transfer interrupted\r\n' : '226 Transfer complete\r\n'
+          );
         });
         return;
       }
@@ -223,6 +227,65 @@ test('fetchSources falls back from sftp to jt400 and preserves the UTF-8 manifes
   }
 });
 
+test('a timed-out transport cannot change sources or the manifest after a fallback wins', async t => {
+  const root = fs.realpathSync(os.tmpdir());
+  const tempRoot = fs.mkdtempSync(path.join(root, 'zeus-fetch-timeout-'));
+  const outDir = path.join(tempRoot, 'rpg_sources');
+  const fallbackSource = '**FREE\n// synthetic fallback source\n';
+  const lateSource = '**FREE\n// synthetic late source\n';
+  const attemptedDirectories = [];
+  let releaseLateAttempt;
+  const finishLateAttempt = new Promise(resolve => {
+    releaseLateAttempt = resolve;
+  });
+  let lateAttempt;
+  t.after(async () => {
+    releaseLateAttempt();
+    try {
+      await lateAttempt;
+    } finally {
+      const resolved = fs.realpathSync(tempRoot);
+      if (
+        path.dirname(resolved) === root &&
+        path.basename(resolved).startsWith('zeus-fetch-timeout-')
+      ) {
+        fs.rmSync(resolved, { recursive: true, force: true });
+      }
+    }
+  });
+
+  const summary = await fetchSources(
+    buildFetchOptions(outDir, { preferTransport: 'sftp', transportTimeoutMs: 40 }),
+    {
+      exportMembersForSourceFileFn: buildExportResult,
+      downloadDirectoryFn(params) {
+        attemptedDirectories.push(params.localDir);
+        fs.mkdirSync(params.localDir, { recursive: true });
+        fs.writeFileSync(path.join(params.localDir, 'ABANDONED.rpgle'), lateSource);
+        lateAttempt = finishLateAttempt.then(() => writeDownloadedSource(params, lateSource));
+        return lateAttempt;
+      },
+      async downloadDirectoryViaJt400Fn(params) {
+        attemptedDirectories.push(params.localDir);
+        return writeDownloadedSource(params, fallbackSource);
+      },
+    }
+  );
+  assert.equal(summary.transportUsed, 'jt400');
+  assert.ok(summary.notes.some(note => note.includes('sftp') && note.includes('Timeout')));
+  const manifest = readManifest(outDir);
+
+  releaseLateAttempt();
+  await lateAttempt;
+  const member = path.join(outDir, 'QRPGLESRC', 'PROGRAM_001.rpgle');
+  assert.equal(fs.readFileSync(member, 'utf8'), fallbackSource);
+  assert.deepEqual(readManifest(outDir), manifest);
+  assert.equal(fs.existsSync(path.join(outDir, 'ABANDONED.rpgle')), false);
+  assert.deepEqual(fs.readdirSync(tempRoot), ['rpg_sources']);
+  assert.equal(new Set(attemptedDirectories).size, 2);
+  assert.ok(attemptedDirectories.every(directory => !fs.existsSync(directory)));
+});
+
 test('fetchSources falls back to ftp and records mixed newline diagnostics in the import manifest', async () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-fetch-ftp-contract-'));
   const outDir = path.join(tempRoot, 'rpg_sources');
@@ -332,6 +395,48 @@ test('FTP download rejects a listed member name that escapes the local directory
     await fixture.close();
     fs.rmSync(localDir, { recursive: true, force: true });
   }
+});
+
+test('an incomplete FTP transfer preserves the existing source and a fresh retry can import it', async t => {
+  const fixture = await createLocalFtpFixture('PROGRAM_001.rpgle', ['truncated', 'aborted']);
+  const root = fs.realpathSync(os.tmpdir());
+  const localDir = fs.mkdtempSync(path.join(root, 'zeus-fetch-incomplete-'));
+  t.after(async () => {
+    try {
+      await fixture.close();
+    } finally {
+      const resolved = fs.realpathSync(localDir);
+      if (
+        path.dirname(resolved) === root &&
+        path.basename(resolved).startsWith('zeus-fetch-incomplete-')
+      ) {
+        fs.rmSync(resolved, { recursive: true, force: true });
+      }
+    }
+  });
+
+  const options = buildFetchOptions(localDir, {
+    host: '127.0.0.1',
+    port: fixture.port,
+    transport: 'ftp',
+  });
+  const services = { exportMembersForSourceFileFn: buildExportResult };
+  const previous = '**FREE\n// synthetic previous source\n';
+  writeDownloadedSource({ localDir }, previous);
+  const folder = path.join(localDir, 'QRPGLESRC');
+  const member = path.join(folder, 'PROGRAM_001.rpgle');
+
+  for (const expected of [/download size mismatch/i, /transfer interrupted/i]) {
+    await assert.rejects(() => fetchSources(options, services), expected);
+    assert.equal(fs.readFileSync(member, 'utf8'), previous);
+    assert.deepEqual(fs.readdirSync(folder), ['PROGRAM_001.rpgle']);
+    assert.equal(fs.existsSync(path.join(localDir, IMPORT_MANIFEST_FILE)), false);
+  }
+
+  const summary = await fetchSources(options, services);
+  assert.equal(summary.downloadedCount, 1);
+  assert.equal(fs.readFileSync(member, 'utf8'), '**FREE\nDCL-F TABLE_001 DISK;\n');
+  assert.equal(readManifest(localDir).files[0].validationStatus, 'ok');
 });
 
 test('fetchSources records invalid UTF-8 output as an invalid imported source contract', async () => {

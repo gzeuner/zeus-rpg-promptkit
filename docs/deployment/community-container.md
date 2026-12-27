@@ -1,7 +1,7 @@
 # Community container reference
 
-The repository includes a local reference container for trying the existing
-Zeus viewer without an IBM i system or a model. It is an example for local
+The repository includes a local reference container for the Zeus viewer and
+local MCP evidence tools. It is an example for local
 development, not a production certification or hardened enterprise
 deployment.
 
@@ -14,7 +14,8 @@ deployment.
   `127.0.0.1:4782`. Inside the container, Zeus listens on the container
   interface (`0.0.0.0`); Docker's host publishing remains explicitly bound to
   host loopback.
-- Only `/data/artifacts` is writable. `/tmp` is an ephemeral, bounded tmpfs.
+- For the viewer profiles, `/data/artifacts` is the persistent writable
+  location. `/tmp` is an ephemeral, bounded tmpfs.
 - No model is downloaded and no IBM i or Db2 connection is attempted by the
   default help/demo path.
 - No credential is included. Operator-supplied values must come from the
@@ -37,6 +38,48 @@ only persistent writable location. The image's default command is `zeus
 access. The default reachability check uses the existing read-only
 `GET /api/health` route; it needs no provider, IBM i, or Db2 access.
 
+## Local MCP profile
+
+Build the image from a clean public checkout. Keep working files, local
+configuration, and generated artifacts outside the build context.
+
+```bash
+docker compose --profile local-mcp build local-mcp
+```
+
+In the MCP client, use `docker` as the executable and pass the arguments
+`compose --profile local-mcp run --rm --no-deps -T local-mcp`. Run the command
+from the Compose project directory or supply an absolute Compose file with
+`-f`. The client must support the Zeus stdio framing with `Content-Length`
+headers. `-T` keeps the standard streams free of terminal formatting.
+
+```bash
+docker compose --profile local-mcp run --rm --no-deps -T local-mcp
+```
+
+The client launches one container with the `local-evidence` tool pack.
+`network_mode: none` isolates the running container from the network. The
+profile exposes no ports, forwards no host credentials, and includes no
+host bind mounts by default.
+
+Try a local analysis using the public synthetic demo files. To supply other
+inputs, point the client at a directory containing only the selected source
+files and add the same read-only mount to its arguments.
+
+```bash
+source_dir="$(pwd)/examples/demo-rpg-mini-system/rpg_sources"
+test -d "$source_dir" || exit 1
+docker compose --profile local-mcp run --rm --no-deps -T \
+  --volume "$source_dir:/app/source:ro" local-mcp
+```
+
+Call `zeus.analyze` with `{"source":"source","program":"PROGRAM_100","out":"output"}`.
+The paths are relative to the container workspace at `/app`. The named
+`zeus-artifacts` volume persists the results from `/app/output`. The viewer
+sees them under its existing `/data/artifacts` mount. Temporary working
+context and the local MCP audit log live in a bounded `/app/.local` tmpfs
+for the lifetime of the container.
+
 ## Local-provider profile
 
 The profile documents operator-supplied provider metadata without probing,
@@ -52,6 +95,8 @@ These are placeholders for an operator-approved private endpoint and model.
 They are not credentials and are not embedded in the image. Provider access
 still requires the application's explicit provider configuration and policy;
 starting this reference profile alone does not authorize remote access.
+The local-provider container checks these settings as it starts, so other
+Compose profiles can run without provider configuration.
 
 ## Synthetic secret-injection example
 
@@ -90,7 +135,7 @@ npm run test:deployment:community
 ```
 
 If Docker is installed, an operator may additionally run `docker compose
-config` and a local build. CI/static tests must not claim a Docker build when
+--profile local-mcp config --quiet` and a local build. CI/static tests must not claim a Docker build when
 Docker is unavailable. This reference intentionally makes no claim of
 Kubernetes, VPC, registry, backup, retention, certification, or production
 readiness; those operational concerns belong to the private Enterprise module.

@@ -25,18 +25,51 @@ services:
       dockerfile: Dockerfile
     image: zeus-rpg-promptkit:community
     profiles: [local-provider]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        : "$${ZEUS_PROVIDER_ENDPOINT:?Set ZEUS_PROVIDER_ENDPOINT to an operator-approved private endpoint}"
+        : "$${ZEUS_PROVIDER_MODEL:?Set ZEUS_PROVIDER_MODEL to an operator-approved model name}"
+        exec node /app/cli/zeus.js "$$@"
+      - zeus
     command:
       ['serve', '--host', '0.0.0.0', '--port', '4782', '--source-output-root', '/data/artifacts']
     ports:
       - '127.0.0.1:4782:4782'
     environment:
-      ZEUS_PROVIDER_ENDPOINT: '${ZEUS_PROVIDER_ENDPOINT:?Set ZEUS_PROVIDER_ENDPOINT to an operator-approved private endpoint}'
-      ZEUS_PROVIDER_MODEL: '${ZEUS_PROVIDER_MODEL:?Set ZEUS_PROVIDER_MODEL to an operator-approved model name}'
+      ZEUS_PROVIDER_ENDPOINT: '${ZEUS_PROVIDER_ENDPOINT:-}'
+      ZEUS_PROVIDER_MODEL: '${ZEUS_PROVIDER_MODEL:-}'
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
     volumes:
       - zeus-artifacts:/data/artifacts
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: 'no'
+
+  local-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: zeus-rpg-promptkit:community
+    profiles: [local-mcp]
+    command: ['mcp', 'serve', '--stdio', 'true', '--tool-pack', 'local-evidence']
+    working_dir: /app
+    stdin_open: true
+    tty: false
+    network_mode: none
+    read_only: true
+    environment:
+      HOME: /tmp
+      ZEUS_OUTPUT_ROOT: /app/output
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /app/.local:rw,noexec,nosuid,size=32m,uid=1000,gid=1000,mode=0700
+    volumes:
+      - zeus-artifacts:/app/output
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]

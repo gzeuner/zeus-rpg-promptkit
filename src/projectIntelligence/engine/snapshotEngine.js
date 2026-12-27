@@ -449,12 +449,9 @@ function wrapEngine({
   /**
    * Full rebuild from trusted roots.
    */
-  function fullRebuild(rebuildOptions = {}) {
+  function fullRebuild({ extensions, maxSourceUnits } = {}) {
     assertWritable();
-    const inv = buildSourceInventory({
-      trustedRoots,
-      extensions: rebuildOptions.extensions,
-    });
+    const inv = buildSourceInventory({ trustedRoots, extensions, maxSourceUnits });
     return publishFromPlan({
       mode: 'full',
       inventory: inv,
@@ -468,12 +465,9 @@ function wrapEngine({
    * Incremental update: reuse facts for unchanged units, re-analyze added/changed.
    * Falls back to full rebuild when no current snapshot exists.
    */
-  function incrementalUpdate(updateOptions = {}) {
+  function incrementalUpdate({ extensions, maxSourceUnits } = {}) {
     assertWritable();
-    const inv = buildSourceInventory({
-      trustedRoots,
-      extensions: updateOptions.extensions,
-    });
+    const inv = buildSourceInventory({ trustedRoots, extensions, maxSourceUnits });
 
     let previousUnits = [];
     let previousFacts = { symbols: [], relationships: [], evidence: [] };

@@ -155,6 +155,7 @@ async function executeResourceJob({ plan, approve, services = {}, loadPlan }) {
       for (const sql of queries) {
         verifyCurrentInputs();
         const result = await query({ query: sql, maxRows: scope.maxRows, config, operation });
+        verifyCurrentInputs();
         const rows = (result.rows || [])
           .slice(0, scope.maxRows)
           .map(row =>

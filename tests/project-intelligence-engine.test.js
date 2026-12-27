@@ -183,6 +183,42 @@ test('full rebuild publishes current snapshot and serves inventory', { skip: !HA
   }
 });
 
+test(
+  'source unit limit rejects full and incremental builds before reading sources',
+  { skip: !HAS_SQLITE },
+  t => {
+    const root = tempDir();
+    const src = path.join(root, 'src');
+    writeTree(src, { 'UNITA.rpgle': '**free\n// example alpha\n' });
+    const engine = createSnapshotEngine({
+      knowledgeRoot: path.join(root, 'knowledge'),
+      projectId: 'proj-limit',
+      trustedRoots: roots(src),
+    });
+    try {
+      const first = engine.fullRebuild({ maxSourceUnits: 1 });
+      writeTree(src, { 'UNITB.rpgle': '**free\n// example beta\n' });
+      const readFileSync = fs.readFileSync;
+      let sourceReads = 0;
+      const counter = t.mock.method(fs, 'readFileSync', (file, ...args) => {
+        if (typeof file === 'string' && file.endsWith('.rpgle')) sourceReads++;
+        return readFileSync(file, ...args);
+      });
+      for (const build of [engine.fullRebuild, engine.incrementalUpdate]) {
+        assert.throws(() => build({ maxSourceUnits: 1 }), {
+          reasonCode: REASON_CODES.POLICY_DENIED,
+        });
+        assert.equal(engine.getCurrentSnapshot().snapshotId, first.snapshot.snapshotId);
+        assert.equal(engine._store.listSnapshots().length, 1);
+      }
+      counter.mock.restore();
+      assert.equal(sourceReads, 0);
+    } finally {
+      engine.close();
+    }
+  }
+);
+
 test('full vs incremental converge on same equality projection', { skip: !HAS_SQLITE }, () => {
   const mk = files => {
     const root = tempDir();
