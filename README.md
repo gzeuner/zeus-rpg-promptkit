@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Node.js 20.19 or 22+" src="https://img.shields.io/badge/Node.js-20.19%20%7C%2022%2B-339933?logo=nodedotjs&logoColor=white">
+  <img alt="Node.js 20.19 or 22+" src="https://img.shields.io/badge/Node.js-20.19%20or%2022%2B-339933?logo=nodedotjs&logoColor=white">
   <img alt="Java 11+" src="https://img.shields.io/badge/Java-11%2B-blue?logo=openjdk&logoColor=white">
   <img alt="IBM i" src="https://img.shields.io/badge/Platform-IBM%20i%20%2F%20AS%2F400-1F70C1">
   <img alt="Db2" src="https://img.shields.io/badge/Database-Db2%20for%20i-0F62FE">
