@@ -3,6 +3,7 @@
 const { openProjectKnowledgeStore } = require('../store/createStore');
 const { openContentStoreFromKnowledgeRoot } = require('../content/contentStore');
 const { createSearchProvider } = require('../search/searchProvider');
+const { resolveSnapshotIndexDir } = require('../search/fileIndexStore');
 const { fail, REASON_CODES, KnowledgeStoreError } = require('../store/errors');
 const { validateProjectIntelligenceContract, CONTRACT_IDS } = require('../validate');
 const {
@@ -44,13 +45,18 @@ function createProjectRetriever(options = {}) {
     content = null;
   }
 
-  let search;
-  try {
-    search = createSearchProvider({
+  function openSearch(snapshotId) {
+    return createSearchProvider({
       knowledgeRoot,
+      indexDir: resolveSnapshotIndexDir(knowledgeRoot, snapshotId, { allowLegacy: true }),
       projectId: resolvedProjectId,
       readOnly: true,
     });
+  }
+
+  let search;
+  try {
+    search = openSearch(store.getCurrentSnapshot(resolvedProjectId).snapshotId);
   } catch (err) {
     store.close();
     throw err;
@@ -73,8 +79,8 @@ function createProjectRetriever(options = {}) {
     return store.getCurrentSnapshot(resolvedProjectId);
   }
 
-  function assertIndexAligned(snapshot) {
-    const status = search.getStatus();
+  function assertIndexAligned(provider, snapshot) {
+    const status = provider.getStatus();
     if (status.projectId !== resolvedProjectId || status.snapshotId !== snapshot.snapshotId) {
       fail(REASON_CODES.MIXED_GENERATION, 'search index and current snapshot are not aligned');
     }
@@ -85,11 +91,25 @@ function createProjectRetriever(options = {}) {
    */
   function retrieve({ query, snapshotId, filters = {}, limit } = {}) {
     assertOpen();
+    return retrieveSnapshot({ query, filters, limit }, resolveSnapshotId(snapshotId));
+  }
+
+  function retrieveSnapshot({ query, filters = {}, limit }, snap) {
     if (typeof query !== 'string' || !query.trim()) {
       fail(REASON_CODES.SCHEMA_INVALID, 'query is required');
     }
-    const snap = resolveSnapshotId(snapshotId);
-    assertIndexAligned(snap);
+    if (search.getStatus().snapshotId !== snap.snapshotId) {
+      const nextSearch = openSearch(snap.snapshotId);
+      try {
+        assertIndexAligned(nextSearch, snap);
+      } catch (err) {
+        nextSearch.close();
+        throw err;
+      }
+      search.close();
+      search = nextSearch;
+    }
+    assertIndexAligned(search, snap);
     const result = search.search({
       query,
       limit: limit == null ? DEFAULT_RETRIEVAL_LIMIT : limit,
@@ -124,12 +144,7 @@ function createProjectRetriever(options = {}) {
     } = request;
 
     const snap = resolveSnapshotId(snapshotId);
-    const lexical = retrieve({
-      query,
-      snapshotId: snap.snapshotId,
-      filters,
-      limit,
-    });
+    const lexical = retrieveSnapshot({ query, filters, limit }, snap);
 
     const seedIds = seedIdsFromHits(lexical.hits);
     const useSlice =
@@ -242,7 +257,9 @@ function createProjectRetriever(options = {}) {
     close,
     // hooks
     _store: store,
-    _search: search,
+    get _search() {
+      return search;
+    },
   };
 }
 

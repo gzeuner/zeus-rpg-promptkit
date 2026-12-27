@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { createProjectKnowledgeStore, openProjectKnowledgeStore } = require('../store/createStore');
 const { openContentStoreFromKnowledgeRoot } = require('../content/contentStore');
 const { createSearchProvider } = require('../search/searchProvider');
+const { resolveSnapshotIndexDir } = require('../search/fileIndexStore');
 const { STORE_SCHEMA_VERSION } = require('../store/constants');
 const { SEARCH_SCHEMA_VERSION } = require('../search/constants');
 const { SNAPSHOT_STATUSES } = require('../constants');
@@ -217,11 +218,12 @@ function wrapEngine({
     });
   }
 
-  function openSearch(ro = readOnly) {
+  function openSearch(snapshotId, readOnly) {
     return searchProviderFactory({
       knowledgeRoot,
       projectId,
-      readOnly: ro,
+      indexDir: resolveSnapshotIndexDir(knowledgeRoot, snapshotId, { allowLegacy: readOnly }),
+      readOnly,
       openMode: 'rebuild-on-corrupt',
     });
   }
@@ -292,7 +294,7 @@ function wrapEngine({
     let indexAligned = false;
     let indexReasonCode = REASON_CODES.MIXED_GENERATION;
     try {
-      const search = openSearch(true);
+      const search = openSearch(current.snapshotId, true);
       try {
         indexAligned = indexMatchesSnapshot(search, current);
       } finally {
@@ -390,7 +392,16 @@ function wrapEngine({
     return status.projectId === projectId && status.snapshotId === snapshot.snapshotId;
   }
 
-  function repairCurrentIndex(snapshot, search) {
+  function rebuildSearchIndex(snapshotId, docs) {
+    const search = openSearch(snapshotId, false);
+    try {
+      search.rebuild(docs, { snapshotId });
+    } finally {
+      search.close();
+    }
+  }
+
+  function repairCurrentIndex(snapshot) {
     const facts = loadPreviousFacts(snapshot.snapshotId);
     const content = openContent(true);
     const bodiesByHash = {};
@@ -405,7 +416,7 @@ function wrapEngine({
       evidence: facts.evidence,
       bodiesByHash,
     });
-    search.rebuild(docs, { snapshotId: snapshot.snapshotId });
+    rebuildSearchIndex(snapshot.snapshotId, docs);
     return {
       ok: true,
       mode: 'index-repair',
@@ -413,6 +424,26 @@ function wrapEngine({
       published: false,
       repairedIndex: true,
     };
+  }
+
+  function reuseCurrentSnapshot(current, mode, diff) {
+    let search;
+    try {
+      search = openSearch(current.snapshotId, true);
+      if (indexMatchesSnapshot(search, current)) {
+        return { ok: true, mode: `${mode}-noop`, snapshot: current, diff, published: false };
+      }
+    } catch (err) {
+      if (
+        !(err instanceof KnowledgeStoreError) ||
+        err.reasonCode !== REASON_CODES.INDEX_UNAVAILABLE
+      ) {
+        throw err;
+      }
+    } finally {
+      search?.close();
+    }
+    return { ...repairCurrentIndex(current), diff };
   }
 
   /**
@@ -470,22 +501,7 @@ function wrapEngine({
 
     const diff = planInventoryDiff(previousUnits, inv.units);
     if (diff.isNoOp && hasCurrent) {
-      const current = store.getCurrentSnapshot(projectId);
-      const search = openSearch(false);
-      try {
-        if (!indexMatchesSnapshot(search, current)) {
-          return { ...repairCurrentIndex(current, search), diff };
-        }
-        return {
-          ok: true,
-          mode: 'incremental-noop',
-          snapshot: current,
-          diff,
-          published: false,
-        };
-      } finally {
-        search.close();
-      }
+      return reuseCurrentSnapshot(store.getCurrentSnapshot(projectId), 'incremental', diff);
     }
 
     const invalidation = planInvalidation(diff, previousFacts);
@@ -510,31 +526,22 @@ function wrapEngine({
   function publishFromPlan({ mode, inventory, unitsToAnalyze, keptFacts, diff, invalidation }) {
     const snapshotId = `snap-${inventory.inventoryHash.slice(0, 16)}`;
     const analyzerRunId = `run:${analyzer.analyzerId}:${snapshotId}`;
-    const search = openSearch(false);
-
-    // Idempotent: if this inventory already published as current, no-op
+    let current;
     try {
-      const current = store.getCurrentSnapshot(projectId);
+      current = store.getCurrentSnapshot(projectId);
+    } catch (err) {
       if (
-        current.snapshotId === snapshotId &&
-        current.sourceInventoryHash === inventory.inventoryHash
+        !(err instanceof KnowledgeStoreError) ||
+        err.reasonCode !== REASON_CODES.SNAPSHOT_NOT_CURRENT
       ) {
-        if (!indexMatchesSnapshot(search, current)) {
-          const repaired = repairCurrentIndex(current, search);
-          search.close();
-          return { ...repaired, diff };
-        }
-        search.close();
-        return {
-          ok: true,
-          mode: `${mode}-noop`,
-          snapshot: current,
-          diff,
-          published: false,
-        };
+        throw err;
       }
-    } catch {
-      // no current
+    }
+    if (
+      current?.snapshotId === snapshotId &&
+      current.sourceInventoryHash === inventory.inventoryHash
+    ) {
+      return reuseCurrentSnapshot(current, mode, diff);
     }
 
     const bodiesByHash = {};
@@ -609,9 +616,19 @@ function wrapEngine({
         analyzerRunIds: [analyzerRunId],
       };
 
-      // Store metadata and pointer are one transaction. The search index is
-      // rebuilt after the pointer advance; read paths independently verify the
-      // index snapshot identity and fail closed on a mixed generation.
+      const searchDocs = buildSearchDocuments({
+        projectId,
+        snapshotId,
+        units: inventory.units,
+        symbols: finalSymbols,
+        evidence: finalEvidence,
+        bodiesByHash,
+      });
+
+      // Prepare the candidate's index before activating its snapshot. The current
+      // index remains available to readers even if this build fails partway.
+      rebuildSearchIndex(snapshotId, searchDocs);
+
       store.withTransaction(() => {
         store.putSnapshot(building);
 
@@ -647,18 +664,7 @@ function wrapEngine({
         store.publishSnapshot(projectId, snapshotId, { publishedAt: isoNow() });
       });
 
-      const searchDocs = buildSearchDocuments({
-        projectId,
-        snapshotId,
-        units: inventory.units,
-        symbols: finalSymbols,
-        evidence: finalEvidence,
-        bodiesByHash,
-      });
-      search.rebuild(searchDocs, { snapshotId });
-
       const published = store.getCurrentSnapshot(projectId);
-      search.close();
 
       return {
         ok: true,
@@ -680,13 +686,6 @@ function wrapEngine({
         },
       };
     } catch (err) {
-      try {
-        search.close();
-      } catch {
-        // ignore
-      }
-      // A search failure may follow the store commit. Readers refuse the
-      // resulting mixed generation through the retriever alignment gate.
       if (err instanceof KnowledgeStoreError) throw err;
       fail(REASON_CODES.PUBLISH_INCOMPLETE, 'snapshot publish failed', {
         message: err && err.message ? String(err.message) : undefined,

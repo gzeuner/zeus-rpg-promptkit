@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('fs');
 const {
   SEARCH_SCHEMA_VERSION,
   ENGINE_ID,
@@ -11,14 +12,39 @@ const { analyzerIdentity } = require('./analyzer');
 const { createInvertedIndex } = require('./invertedIndex');
 const {
   resolveIndexDir,
+  resolveSnapshotIndexDir,
   loadIndexFiles,
   persistIndex,
   markCorrupt,
   exists,
   indexPaths,
 } = require('./fileIndexStore');
+const { openProjectKnowledgeStore } = require('../store/createStore');
+const { knowledgePaths } = require('../store/layout');
 const { fail, REASON_CODES, KnowledgeStoreError } = require('../store/errors');
 const { resolveEmbeddingPolicy } = require('./embeddingPolicy');
+
+function resolveProviderIndexDir(options) {
+  const { indexDir, knowledgeRoot, projectId } = options;
+  if (indexDir || !knowledgeRoot || !fs.existsSync(knowledgePaths(knowledgeRoot).sqlite)) {
+    return resolveIndexDir(options);
+  }
+  const store = openProjectKnowledgeStore({ rootPath: knowledgeRoot, projectId, readOnly: true });
+  try {
+    const snapshot = store.getCurrentSnapshot();
+    return resolveSnapshotIndexDir(knowledgeRoot, snapshot.snapshotId, { allowLegacy: true });
+  } catch (err) {
+    if (
+      err instanceof KnowledgeStoreError &&
+      err.reasonCode === REASON_CODES.SNAPSHOT_NOT_CURRENT
+    ) {
+      return resolveIndexDir(options);
+    }
+    throw err;
+  } finally {
+    store.close();
+  }
+}
 
 /**
  * Create a Community lexical search provider (ZPI-05).
@@ -29,7 +55,7 @@ const { resolveEmbeddingPolicy } = require('./embeddingPolicy');
  */
 function createSearchProvider(options = {}) {
   const readOnly = Boolean(options.readOnly);
-  const indexDir = resolveIndexDir(options);
+  const indexDir = resolveProviderIndexDir(options);
   const projectId = options.projectId || null;
   let snapshotId = options.snapshotId || null;
   let generation = 1;
