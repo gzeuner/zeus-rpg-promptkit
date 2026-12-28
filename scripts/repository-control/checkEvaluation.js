@@ -325,19 +325,31 @@ async function evaluateMain({
     report.release = releases[0] || null;
     if (report.release) {
       const tagVersion = String(report.release.tag_name || '').replace(/^v/, '');
-      let releaseCandidateAuthorized = false;
+      let releaseVersionAligned = tagVersion === packageVersion;
       if (
+        !releaseVersionAligned &&
         releaseCandidate &&
         releaseCandidate.schemaVersion === 'release-candidate/v1' &&
-        releaseCandidate.status === 'authorized' &&
-        releaseCandidate.version === packageVersion &&
         /^[0-9a-f]{40}$/i.test(String(releaseCandidate.sourceSha))
       ) {
         const candidateComparison = await probes.fetchCompare(releaseCandidate.sourceSha, sha);
-        releaseCandidateAuthorized =
-          candidateComparison.behind_by === 0 && candidateComparison.ahead_by === 2;
+        if (
+          releaseCandidate.status === 'authorized' &&
+          releaseCandidate.version === packageVersion
+        ) {
+          // Historical contract: publication remains pending on the next exact main merge.
+          releaseVersionAligned =
+            candidateComparison.behind_by === 0 && candidateComparison.ahead_by === 2;
+        } else if (
+          releaseCandidate.status === 'prepared' &&
+          releaseCandidate.version === packageVersion &&
+          releaseCandidate.lastPublishedTag === report.release.tag_name
+        ) {
+          // Prepared identity is unpublished. This is not publication authorization.
+          releaseVersionAligned = candidateComparison.behind_by === 0;
+        }
       }
-      if (tagVersion !== packageVersion && !releaseCandidateAuthorized)
+      if (!releaseVersionAligned)
         applyPolicy(
           report,
           config.policies.releaseVersionMismatch,

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "release-candidate/v1",
+  "sourceSha": "412967b94d2d70bf0e662d89996faec414b4e506",
+  "version": "0.3.0",
+  "lastPublishedTag": "v0.3.0-rc.2",
+  "status": "prepared",
+  "purpose": "Package identity 0.3.0 is prepared on main and remains unpublished. This record is not authorization to tag, publish, or dispatch the Release workflow."
+}
