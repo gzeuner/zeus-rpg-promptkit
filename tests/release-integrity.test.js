@@ -54,6 +54,15 @@ test('release creation occurs after tag creation', () => {
   assert.ok(section.indexOf('git tag "$TAG"') < section.indexOf('gh release create "$TAG"'));
 });
 
+test('gh release create marks only prerelease versions as prerelease', () => {
+  const section = job('publish');
+  assert.match(section, /prerelease_args=\(\)/);
+  assert.match(section, /\[\[ "\$RELEASE_VERSION" =~ \^\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+- \]\]/);
+  assert.match(section, /prerelease_args\+=\(--prerelease\)/);
+  assert.match(section, /"\$\{prerelease_args\[@\]\}"/);
+  assert.doesNotMatch(section, /^\s+--prerelease \\$/m);
+});
+
 test('the release tarball is built exactly once', () => {
   assert.equal(occurrences(workflow, /\bnpm pack --json\b/g), 1);
 });

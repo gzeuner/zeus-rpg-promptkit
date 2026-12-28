@@ -33,7 +33,9 @@ changelog, release notes, and the generated tool catalog.
 - hermetic test runner and evidence reporting are bounded;
 - runtime requirement is now Node.js 20.19 or newer, matching the patched
   parser and dependency engines;
-- package metadata is aligned to the stable `0.3.0` version.
+- package metadata is aligned to the stable `0.3.0` version;
+- the Release workflow marks a GitHub release as prerelease only when the
+  version has a prerelease suffix.
 
 ### Fixed
 
