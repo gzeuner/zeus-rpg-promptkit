@@ -35,21 +35,24 @@ function options(cwd) {
   };
 }
 
-test('Markdown and HTML import is passive, bounded, redacted and sensitive-local', () => {
+test('Markdown and HTML import is passive, bounded, redacted and sensitive-local', async () => {
   const cwd = workspace();
   try {
-    const preview = previewSessionKnowledge(options(cwd));
+    const preview = await previewSessionKnowledge(options(cwd));
     assert.equal(preview.readOnly, true);
     assert.equal(fs.existsSync(path.join(cwd, '.zeus')), false);
     assert.doesNotMatch(JSON.stringify(preview), /TOPSECRET|DO_NOT_IMPORT|rm -rf/);
     assert.ok(preview.candidate.sources.every(source => source.parserVersion && source.sha256));
+    const htmlSource = preview.candidate.sources.find(source => source.format === 'html');
+    assert.equal(htmlSource.parser, 'parse5');
+    assert.match(htmlSource.parserVersion, /^8\./);
     assert.ok(preview.candidate.chunks.every(chunk => chunk.span.startLine > 0));
     assert.equal(preview.candidate.status, 'needs-review');
     assert.equal(preview.candidate.privacy, 'sensitive-local');
     assert.equal(preview.candidate.authority, 'advisory');
 
-    const imported = importSessionKnowledge(options(cwd));
-    assert.equal(importSessionKnowledge(options(cwd)).duplicate, true);
+    const imported = await importSessionKnowledge(options(cwd));
+    assert.equal((await importSessionKnowledge(options(cwd))).duplicate, true);
     assert.equal(imported.candidate.candidateId, preview.candidate.candidateId);
     assert.equal(imported.candidateHash.length, 64);
     const artifact = fs.readFileSync(path.join(cwd, imported.path), 'utf8');
@@ -59,15 +62,19 @@ test('Markdown and HTML import is passive, bounded, redacted and sensitive-local
   }
 });
 
-test('session import rejects traversal, oversized sets and unselected content', () => {
+test('session import rejects traversal, oversized sets and unselected content', async () => {
   const cwd = workspace();
   try {
-    assert.throws(() => previewSessionKnowledge({ ...options(cwd), files: ['../escape.md'] }));
-    assert.throws(() => previewSessionKnowledge({ ...options(cwd), files: ['.local/session.md'] }));
-    assert.throws(() =>
+    await assert.rejects(() =>
+      previewSessionKnowledge({ ...options(cwd), files: ['../escape.md'] })
+    );
+    await assert.rejects(() =>
+      previewSessionKnowledge({ ...options(cwd), files: ['.local/session.md'] })
+    );
+    await assert.rejects(() =>
       previewSessionKnowledge({ ...options(cwd), files: Array(9).fill('session.md') })
     );
-    assert.throws(() =>
+    await assert.rejects(() =>
       previewSessionKnowledge({
         ...options(cwd),
         files: ['session.md', 'session.html', 'package.json'],

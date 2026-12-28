@@ -95,8 +95,8 @@ async function run(args = {}) {
       };
       const result =
         operation === 'import-session'
-          ? sessionKnowledgeImport.importSessionKnowledge(options)
-          : sessionKnowledgeImport.previewSessionKnowledge(options);
+          ? await sessionKnowledgeImport.importSessionKnowledge(options)
+          : await sessionKnowledgeImport.previewSessionKnowledge(options);
       printResult(args, result);
       return result;
     }
