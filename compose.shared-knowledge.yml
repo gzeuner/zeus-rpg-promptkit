@@ -1,0 +1,101 @@
+x-pilot-service: &pilot-service
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: zeus-rpg-promptkit:community
+  entrypoint: ['node', 'scripts/shared-knowledge-pilot.js']
+  read_only: true
+  init: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=32m
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+x-pilot-environment: &pilot-environment
+  HOME: /tmp
+  ZEUS_SHARED_KNOWLEDGE_PILOT: enabled
+  ZEUS_PILOT_BIND: '0.0.0.0'
+  ZEUS_PILOT_ALLOW_CONTAINER_BIND: '1'
+  ZEUS_PILOT_STORE: /data/shared-knowledge
+  ZEUS_PILOT_CONFIG_FILE: /run/zeus/pilot.json
+  ZEUS_PILOT_SECRET_FILE: /run/secrets/introspection-client
+
+x-pilot-config: &pilot-config
+  type: bind
+  source: '${ZEUS_PILOT_CONFIG:?Set ZEUS_PILOT_CONFIG to the operator-managed JSON file}'
+  target: /run/zeus/pilot.json
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  shared-admin:
+    <<: *pilot-service
+    command: ['admin']
+    environment:
+      <<: *pilot-environment
+      ZEUS_PILOT_PORT: '4791'
+    ports:
+      - '127.0.0.1:4791:4791'
+    secrets:
+      - source: shared-admin-introspection
+        target: introspection-client
+    volumes:
+      - *pilot-config
+      - shared-knowledge:/data/shared-knowledge
+      - type: bind
+        source: '${ZEUS_PILOT_SOURCES:?Set ZEUS_PILOT_SOURCES to the approved source directory}'
+        target: /data/sources
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4791/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 2s
+      retries: 12
+
+  shared-mcp:
+    <<: *pilot-service
+    command: ['mcp']
+    environment:
+      <<: *pilot-environment
+      ZEUS_PILOT_PORT: '4790'
+    ports:
+      - '127.0.0.1:4790:4790'
+    depends_on:
+      shared-admin:
+        condition: service_healthy
+    secrets:
+      - source: shared-mcp-introspection
+        target: introspection-client
+    volumes:
+      - *pilot-config
+      - shared-knowledge:/data/shared-knowledge:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4790/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 2s
+      retries: 12
+
+volumes:
+  shared-knowledge:
+
+secrets:
+  shared-admin-introspection:
+    file: '${ZEUS_PILOT_ADMIN_SECRET:?Set ZEUS_PILOT_ADMIN_SECRET to the introspection secret file}'
+  shared-mcp-introspection:
+    file: '${ZEUS_PILOT_MCP_SECRET:?Set ZEUS_PILOT_MCP_SECRET to the introspection secret file}'

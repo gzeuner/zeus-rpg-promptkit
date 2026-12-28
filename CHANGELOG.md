@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- optional shared-knowledge multi-user pilot with separate MCP read and
+  operator listeners, SQLite release registry, and review-bound publication;
+- prepared unpublished `0.3.0` identity remains distinct from the last
+  published `v0.3.0-rc.2` release without authorizing a tag or publish.
+
 ## [0.3.0] - 2026-12-28
 
 Stable Community release after the `0.3.0-rc.2` candidate. This cut promotes

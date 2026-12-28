@@ -12,7 +12,8 @@
       "Package Smoke",
       "Demo Safety Corpus Guard",
       "Public Knowledge Claims Guard",
-      "Runtime Config Boundary Guard"
+      "Runtime Config Boundary Guard",
+      "Shared Knowledge Pilot"
     ],
     "main": [
       "Quality (format, lint, typecheck)",
@@ -23,7 +24,8 @@
       "Package Smoke",
       "Demo Safety Corpus Guard",
       "Public Knowledge Claims Guard",
-      "Runtime Config Boundary Guard"
+      "Runtime Config Boundary Guard",
+      "Shared Knowledge Pilot"
     ]
   },
   "checkConclusions": {
@@ -36,7 +38,8 @@
       "Package Smoke": ["success"],
       "Demo Safety Corpus Guard": ["success"],
       "Public Knowledge Claims Guard": ["success"],
-      "Runtime Config Boundary Guard": ["success"]
+      "Runtime Config Boundary Guard": ["success"],
+      "Shared Knowledge Pilot": ["success"]
     },
     "main": {
       "Quality (format, lint, typecheck)": ["success"],
@@ -47,7 +50,8 @@
       "Package Smoke": ["success"],
       "Demo Safety Corpus Guard": ["success"],
       "Public Knowledge Claims Guard": ["success"],
-      "Runtime Config Boundary Guard": ["success"]
+      "Runtime Config Boundary Guard": ["success"],
+      "Shared Knowledge Pilot": ["success"]
     }
   },
   "optionalChecks": [],

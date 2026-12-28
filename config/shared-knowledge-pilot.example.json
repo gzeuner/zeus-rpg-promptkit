@@ -1,0 +1,39 @@
+{
+  "issuer": "https://identity.example.invalid",
+  "introspectionEndpoint": "https://identity.example.invalid/oauth/introspect",
+  "fourEyes": true,
+  "mcp": {
+    "resource": "https://knowledge.example.invalid/mcp",
+    "clientId": "demo-knowledge-reader-service",
+    "requiredScope": "zeus.read",
+    "allowedOrigins": []
+  },
+  "admin": {
+    "resource": "https://operator.example.invalid/admin",
+    "clientId": "demo-knowledge-operator-service",
+    "requiredScope": "zeus.admin",
+    "allowedOrigins": []
+  },
+  "areas": [
+    {
+      "id": "demo-a",
+      "trustedRoots": [{ "rootId": "demo-source", "path": "/data/sources/demo-a" }],
+      "maxSourceUnits": 100,
+      "groups": {
+        "read": ["demo-a-readers"],
+        "prepare": ["demo-a-importers"],
+        "publish": ["demo-a-reviewers"]
+      }
+    },
+    {
+      "id": "demo-b",
+      "trustedRoots": [{ "rootId": "demo-source", "path": "/data/sources/demo-b" }],
+      "maxSourceUnits": 100,
+      "groups": {
+        "read": ["demo-b-readers"],
+        "prepare": ["demo-b-importers"],
+        "publish": ["demo-b-reviewers"]
+      }
+    }
+  ]
+}

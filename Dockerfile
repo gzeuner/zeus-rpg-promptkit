@@ -9,8 +9,8 @@ RUN npm ci --omit=dev \
 
 COPY --chown=node:node . .
 
-RUN mkdir -p /data/artifacts /tmp/zeus-home \
-    && chown -R node:node /data/artifacts /tmp/zeus-home
+RUN mkdir -p /data/artifacts /data/shared-knowledge /tmp/zeus-home \
+    && chown -R node:node /data/artifacts /data/shared-knowledge /tmp/zeus-home
 
 ENV HOME=/tmp/zeus-home
 ENV ZEUS_OUTPUT_ROOT=/data/artifacts
