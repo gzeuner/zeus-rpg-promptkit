@@ -34,6 +34,10 @@ function fixture(t, { fourEyes = true } = {}) {
       fs.rmSync(resolved, { recursive: true, force: true });
     }
   });
+  function track(service) {
+    services.push(service);
+    return service;
+  }
   const sources = path.join(base, 'alpha');
   fs.mkdirSync(sources);
   fs.writeFileSync(path.join(sources, 'DEMO.rpgle'), '**free\n// alphaexampleword\n');
@@ -55,9 +59,8 @@ function fixture(t, { fourEyes = true } = {}) {
     },
   ];
   const root = path.join(base, 'knowledge');
-  const writer = openSharedKnowledge({ root, areas, readOnly: false, fourEyes });
-  services.push(writer);
-  return { base, root, writer, areas };
+  const writer = track(openSharedKnowledge({ root, areas, readOnly: false, fourEyes }));
+  return { base, root, writer, areas, track };
 }
 
 test('publish without a bound review is refused and leaves the active release unchanged', t => {
@@ -158,7 +161,7 @@ test('foreign candidates, missing groups, and symlink roots fail closed', t => {
 });
 
 test('concurrent publishes with the same expected release leave one winner', t => {
-  const { writer, root, areas } = fixture(t);
+  const { writer, root, areas, track } = fixture(t);
   const first = writer.prepare(importer, { areaId: 'alpha' });
   writer.review(reviewer, { areaId: 'alpha', candidateId: first.candidateId });
   const released = writer.publish(reviewer, {
@@ -173,8 +176,7 @@ test('concurrent publishes with the same expected release leave one winner', t =
   writer.review(reviewer, { areaId: 'alpha', candidateId: left.candidateId });
   writer.review(reviewer, { areaId: 'alpha', candidateId: right.candidateId });
 
-  const other = openSharedKnowledge({ root, areas, readOnly: false, fourEyes: true });
-  t.after(() => other.close());
+  const other = track(openSharedKnowledge({ root, areas, readOnly: false, fourEyes: true }));
   const outcomes = [];
   for (const [service, candidate] of [
     [writer, left],
