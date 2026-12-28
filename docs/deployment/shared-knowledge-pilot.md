@@ -38,7 +38,10 @@ only because host publishing stays on `127.0.0.1`.
    source directory. Use an isolated copy with a fixed revision for each
    import.
 4. Put the configuration and the two introspection secrets outside the build
-   context or under the ignored `.local/` directory.
+   context or under the ignored `.local/` directory. The container runs as uid
+   `1000`. Compose mounts those files with host ownership, so they must be
+   readable by uid `1000`. A mode `600` file owned by a different host user is
+   not readable inside the container.
 
 | Variable                  | Local file or directory                             |
 | ------------------------- | --------------------------------------------------- |

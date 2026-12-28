@@ -40,7 +40,10 @@ test('pilot CI job requires SQLite tests and Compose health checks', () => {
   assert.match(section, /node-version: 22/);
   assert.match(section, /npm run test:shared-knowledge-pilot/);
   assert.match(section, /docker compose -f compose.shared-knowledge.yml config --quiet/);
+  assert.match(section, /chmod 644 "\$work\/admin.secret" "\$work\/mcp.secret"/);
   assert.match(section, /127\.0\.0\.1:4790\/healthz/);
   assert.match(section, /127\.0\.0\.1:4791\/healthz/);
+  assert.match(section, /logs --no-color/);
   assert.doesNotMatch(section, /continue-on-error|\|\|\s*true/);
+  assert.doesNotMatch(section, /chmod 600/);
 });

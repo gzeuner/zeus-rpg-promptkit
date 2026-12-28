@@ -43,9 +43,10 @@ function main(env = process.env) {
 if (require.main === module) {
   try {
     main();
-  } catch {
+  } catch (err) {
+    const code = err && err.code ? String(err.code) : 'STARTUP_FAILED';
     console.error(
-      'Shared knowledge pilot startup failed. Check the mode, configuration, secret and storage.'
+      `Shared knowledge pilot startup failed (${code}). Check the mode, configuration, secret and storage.`
     );
     process.exitCode = 1;
   }

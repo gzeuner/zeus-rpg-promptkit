@@ -246,7 +246,9 @@ jobs:
           printf '%s\n' '**free' > "$work/sources/demo-b/DEMO.rpgle"
           printf '%s\n' 'synthetic-admin-secret' > "$work/admin.secret"
           printf '%s\n' 'synthetic-mcp-secret' > "$work/mcp.secret"
-          chmod 600 "$work/admin.secret" "$work/mcp.secret"
+          # Compose bind-mounts these files with host ownership. The image runs as
+          # uid 1000, while the GitHub runner is a different uid, so mode 600 is unreadable.
+          chmod 644 "$work/admin.secret" "$work/mcp.secret"
           python3 - <<'PY' > "$work/pilot.json"
           import json
           from pathlib import Path
@@ -265,7 +267,7 @@ jobs:
           cleanup() {
             docker compose -p "$project" -f compose.shared-knowledge.yml down --volumes --remove-orphans
           }
-          trap cleanup EXIT
+          trap 'status=$?; if [ "$status" -ne 0 ]; then docker compose -p "$project" -f compose.shared-knowledge.yml ps -a; docker compose -p "$project" -f compose.shared-knowledge.yml logs --no-color; fi; cleanup; exit "$status"' EXIT
           docker compose -p "$project" -f compose.shared-knowledge.yml up -d --wait
           curl --fail --silent --show-error --max-time 2 http://127.0.0.1:4790/healthz
           curl --fail --silent --show-error --max-time 2 http://127.0.0.1:4791/healthz
