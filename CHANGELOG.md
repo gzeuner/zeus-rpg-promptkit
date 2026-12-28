@@ -5,6 +5,50 @@ All notable changes to Zeus RPG PromptKit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Work landed on `main` after the published `0.3.0-rc.2` candidate. The package
+version remains `0.3.0-rc.2` until the owner decides the stable `0.3.0` cut.
+The multi-user shared-knowledge pilot is **not** included.
+
+### Added
+
+- process review receipt gate for evidence-backed process publication;
+- confidential, local-only legacy source inventory and anonymized legacy
+  evidence graph boundaries;
+- reusable technical-evidence context, prompt review, policy gates, bundle
+  receipts, replay checks, acceptance matrix, and bounded acceptance history;
+- local contribution exchange controls for Project Intelligence;
+- explicit read-only resource jobs, named local GUI environments, controlled
+  session knowledge, case orientation, and local collaboration tasks.
+
+### Changed
+
+- local GUI reuse of analyzed data and simplified operator flow;
+- native RPG I/O target resolution now records explicit uncertainty;
+- fetched member identity and source integrity are verified before use;
+- DB2 test-data export is batched and indexes are compacted;
+- hermetic test runner and evidence reporting are bounded;
+- runtime requirement is now Node.js 20.19 or newer, matching the patched
+  parser and dependency engines.
+
+### Fixed
+
+- stale knowledge snapshots and unbounded retrieval;
+- RPG scanner fixture line endings;
+- resource benchmark assertion determinism;
+- FTP download verification and unsafe listing names.
+
+### Security
+
+- production dependencies `parse5`, `glob`, and `basic-ftp` are patched to
+  versions that clear the high-severity release audit gate;
+- HTML session import loads the ESM-only `parse5` 8 parser through dynamic
+  `import()` and revalidates publications asynchronously;
+- development dependencies `ws` and transitive `cross-spawn` are patched;
+- no credentials, customer data, private paths, or private system identifiers
+  are introduced by these unreleased changes.
+
 ## [0.3.0-rc.2] - 2026-09-20
 
 Release candidate for the next Community feature release. This cut keeps the
@@ -35,16 +79,6 @@ CLI-first display-file UI surface.
 - public knowledge and shareable artifacts remain privacy-gated and evidence-first;
 - release validation includes secret hygiene, portability, package, and audit
   checks.
-
-## [Unreleased]
-
-### Added
-
-### Changed
-
-### Fixed
-
-### Security
 
 ## [0.3.0-rc.1] - 2026-09-10
 
