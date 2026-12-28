@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Work landed on `main` after the published `0.3.0-rc.2` candidate. The package
-version remains `0.3.0-rc.2` until the owner decides the stable `0.3.0` cut.
-The multi-user shared-knowledge pilot is **not** included.
+## [0.3.0] - 2026-12-28
+
+Stable Community release after the `0.3.0-rc.2` candidate. This cut promotes
+the reviewed `main` surface since that candidate and aligns package identity,
+changelog, release notes, and the generated tool catalog.
 
 ### Added
 
@@ -30,7 +32,8 @@ The multi-user shared-knowledge pilot is **not** included.
 - DB2 test-data export is batched and indexes are compacted;
 - hermetic test runner and evidence reporting are bounded;
 - runtime requirement is now Node.js 20.19 or newer, matching the patched
-  parser and dependency engines.
+  parser and dependency engines;
+- package metadata is aligned to the stable `0.3.0` version.
 
 ### Fixed
 
@@ -47,7 +50,7 @@ The multi-user shared-knowledge pilot is **not** included.
   `import()` and revalidates publications asynchronously;
 - development dependencies `ws` and transitive `cross-spawn` are patched;
 - no credentials, customer data, private paths, or private system identifiers
-  are introduced by these unreleased changes.
+  are introduced by these changes.
 
 ## [0.3.0-rc.2] - 2026-09-20
 

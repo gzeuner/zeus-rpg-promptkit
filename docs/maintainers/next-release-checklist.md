@@ -6,9 +6,9 @@ Last Updated: 2026-12-28
 
 # Next release checklist (unified public package)
 
-Current package version on main: **0.3.0-rc.2** (published prerelease; the current cut is closed below).
+Prepared package version for this cut: **0.3.0** (not yet published).
 
-Published prerelease source: [`v0.3.0-rc.2`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.3.0-rc.2)
+Last published prerelease: [`v0.3.0-rc.2`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.3.0-rc.2)
 @ `f05a079…`. **Do not re-tag** `v0.3.0-rc.2`.
 
 Last published stable: [`v0.2.0`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.2.0)
@@ -29,13 +29,14 @@ This checklist prepares public releases. Tag/publish still require the Release
 
 ### Architecture recommendation — 2026-12-28
 
-**Keep the multi-user shared-knowledge pilot out of `0.3.0`. Prepare `0.3.0`
-from current `main` after the owner accepts that scope and the security-patched
-candidate. Do not tag or publish without a separate owner authorization.**
+**The owner accepted `0.3.0` as the stable cut, kept the multi-user
+shared-knowledge pilot out of `0.3.0`, and accepted the Node.js 20.19 floor.
+This change prepares the version identity, changelog, release notes, and
+catalog. Do not tag or publish without a separate owner authorization.**
 
 This is not a blanket feature freeze or a claim that the current CLI/MCP path is
-unusable. The published prerelease remains `0.3.0-rc.2`. Package metadata on
-`main` stays `0.3.0-rc.2` until the owner chooses the stable version.
+unusable. The published prerelease remains `0.3.0-rc.2` until the Release
+workflow is authorized. Package metadata on this cut is `0.3.0`.
 
 The reviewed `main` tip before this readiness work is
 `408e350b819649d3919b4c01ecc12d461c10be7e`. Its required CI checks from
@@ -81,17 +82,16 @@ The production audit on unmodified `main` failed
 `npm audit --omit=dev --audit-level=high` because of high-severity `parse5`.
 The readiness branch patches that release blocker and records the Node 20.19
 floor required by the patched parser. After that patch, local Node 20.20.2
-gates listed below passed. Exact `0.3.0` version files, catalog regeneration,
-and `release:preflight -- --version 0.3.0` remain part of the owner-approved
-cut, not of this assessment.
+gates listed below passed. The owner-approved cut then prepares the `0.3.0`
+version files, catalog, changelog, and release notes.
 
 Exit criteria for reconsidering `0.3.0`:
 
 - [x] Owner scope decision recorded (2026-09-27): formal screenreader/visual forced-colors walkthrough removed from this release's required checks; informal owner smoke walkthrough reported, not a formal accessibility pass.
 - [x] Integrate the reviewed local changes from 2026-09-27; later `main` merges through `#365` closed that integration gap.
 - [x] Record the multi-user pilot recommendation: keep it out of `0.3.0` unless the owner expands scope.
-- [ ] Obtain the owner's stable-release decision; a technical recommendation does not authorize publication.
-- [ ] Prepare the target version, changelog, release notes, and catalog, then pass `release:preflight -- --version 0.3.0`.
+- [x] Obtain the owner's stable-release decision; a technical recommendation does not authorize publication. Owner confirmed `0.3.0` after review of `#371`.
+- [x] Prepare the target version, changelog, release notes, and catalog, then pass `release:preflight -- --version 0.3.0`.
 - [ ] Obtain authorization for this release's tag/publish workflow. Historical checked authorization below applies only to its named cut.
 
 ## Preflight (local)
@@ -175,9 +175,9 @@ Commercial re-pin complete.
 
 ## Owner gates (not automated)
 
-- [ ] Stable-release decision (`0.3.0` vs hold)
-- [ ] Confirm the multi-user pilot stays out of `0.3.0` unless scope is expanded
-- [ ] Confirm the Node.js 20.19 floor is acceptable for the stable cut
+- [x] Stable-release decision (`0.3.0` vs hold)
+- [x] Confirm the multi-user pilot stays out of `0.3.0` unless scope is expanded
+- [x] Confirm the Node.js 20.19 floor is acceptable for the stable cut
 - [x] Tag + publish authorization via `workflow_dispatch` Release on `main` (Beta.5)
 - [x] Commercial pin bump to the released Community SHA after the release commit is on `main` (Commercial PR #33)
 - [x] Confirm beta.2 historical attestation exception is **not** reused

@@ -182,22 +182,22 @@ npm run demo:run
 Scripts und Release-Prozess: `package.json`, `CONTRIBUTING.md`, `CHANGELOG.md` und
 `.github/workflows/release.yml`.
 
-**Release-Status (0.3.0-rc.2):** Release Candidate für den nächsten Community-Feature-Release.
-Die stabile Basis bleibt `0.2.0`; `0.3.0-rc.2` ergänzt die neutrale Display-File-UI-Oberfläche
-und hält die evidence-basierte Business Process Intelligence, Prozessabfragen und scoped Business
-Glossary / Legacy Vocabulary bereit. Vor produktiver
+**Release-Status (0.3.0):** vorbereiteter stabiler Community-Release nach den
+Kandidaten `0.3.0-rc.1` und `0.3.0-rc.2`. Die Paketidentität auf diesem Stand ist
+`0.3.0`. Veröffentlichung von Tag und Assets bleibt owner-gated. Vor produktiver
 Nutzung von Artefakten lokal `npm run docs:check` und `npm run package:smoke` ausführen sowie den
 Golden Path beachten.
 
-Release-Assets: [`v0.3.0-rc.2`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.3.0-rc.2)
-(Tarball, SBOM, SHA256SUMS, Build-Provenance-Attestation). Für den stabilen Stand siehe
-[`v0.2.0`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.2.0). Policy:
+Vorbereitete Release-Assets: [`v0.3.0`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.3.0)
+(Tarball, SBOM, SHA256SUMS, Build-Provenance-Attestation). Zuletzt veröffentlicht:
+[`v0.3.0-rc.2`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.3.0-rc.2);
+vorheriger stabiler Stand: [`v0.2.0`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.2.0). Policy:
 [`docs/maintainers/release-integrity.md`](docs/maintainers/release-integrity.md).
 
-Empfohlene Installation vom GitHub-Release-Tarball:
+Empfohlene Installation vom GitHub-Release-Tarball nach der Veröffentlichung:
 
 ```bash
-npm install https://github.com/gzeuner/zeus-rpg-promptkit/releases/download/v0.3.0-rc.2/zeus-rpg-promptkit-0.3.0-rc.2.tgz
+npm install https://github.com/gzeuner/zeus-rpg-promptkit/releases/download/v0.3.0/zeus-rpg-promptkit-0.3.0.tgz
 ```
 
 ### Golden Corpus und Qualitätsmetriken
@@ -893,21 +893,22 @@ Key guardrails:
 
 ### Install and run
 
-**Release status (0.3.0-rc.2):** release candidate for the next Community feature release.
-The stable baseline remains `0.2.0`; `0.3.0-rc.2` adds the neutral display-file UI surface while
-retaining evidence-backed Business Process Intelligence, process queries, and scoped Business
-Glossary / Legacy Vocabulary. Before relying on artifacts locally, run `npm run docs:check` and
+**Release status (0.3.0):** prepared stable Community release after the
+`0.3.0-rc.1` and `0.3.0-rc.2` candidates. Package identity on this tree is
+`0.3.0`. Tag and asset publication remain owner-gated. Before relying on artifacts locally, run `npm run docs:check` and
 `npm run package:smoke` and follow the golden path.
 
-Release assets (tarball, SBOM, SHA256SUMS, build-provenance attestation):
+Prepared release assets (tarball, SBOM, SHA256SUMS, build-provenance attestation):
+[`v0.3.0`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.3.0).
+Last published candidate:
 [`v0.3.0-rc.2`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.3.0-rc.2).
-For the stable baseline, see [`v0.2.0`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.2.0).
+Previous stable baseline: [`v0.2.0`](https://github.com/gzeuner/zeus-rpg-promptkit/releases/tag/v0.2.0).
 Policy: [`docs/maintainers/release-integrity.md`](docs/maintainers/release-integrity.md).
 
-Recommended install from the GitHub release tarball:
+Recommended install from the GitHub release tarball after publication:
 
 ```bash
-npm install https://github.com/gzeuner/zeus-rpg-promptkit/releases/download/v0.3.0-rc.2/zeus-rpg-promptkit-0.3.0-rc.2.tgz
+npm install https://github.com/gzeuner/zeus-rpg-promptkit/releases/download/v0.3.0/zeus-rpg-promptkit-0.3.0.tgz
 ```
 
 From a source checkout:

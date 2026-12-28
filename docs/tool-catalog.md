@@ -1,18 +1,18 @@
 <!-- 
 AUTO-GENERATED FILE – do not edit manually!
 Regenerate with: zeus docs:generate-catalog
-Last generated: 2026-09-20T00:00:00.000Z
+Last generated: 2026-12-28T00:00:00.000Z
 -->
 
 ---
 Title: Zeus RPG PromptKit Tool Catalog
 Description: Verbindlicher, sicherheitsklassifizierter Katalog aller CLI-Befehle und Workflow-Presets fuer Menschen und KI-Assistenten.
-Last Updated: 2026-09-20
+Last Updated: 2026-12-28
 ---
 
 # Zeus RPG PromptKit Tool Catalog
 
-Package: `zeus-rpg-promptkit@0.3.0-rc.2`
+Package: `zeus-rpg-promptkit@0.3.0`
 
 This document is the authoritative tool reference for Zeus RPG PromptKit.
 All AI assistants (GPT, Claude, Grok, Copilot, local agents) should treat this file as the single source of truth for command purpose, risk level, and usage.
