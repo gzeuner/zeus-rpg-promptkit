@@ -71,15 +71,15 @@
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
-    "basic-ftp": "^6.2.3",
-    "glob": "^13.0.6",
+    "basic-ftp": "^6.2.8",
+    "glob": "^14.0.9",
     "markdown-it": "^14.3.3",
-    "parse5": "^7.3.0",
+    "parse5": "^8.1.1",
     "ssh2-sftp-client": "^11.0.0",
     "vis-network": "10.0.2"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "license": "Apache-2.0",
   "devDependencies": {
@@ -89,6 +89,6 @@
     "prettier": "^3.9.5",
     "ssh2": "^1.17.0",
     "typescript": "^7.0.2",
-    "ws": "^8.21.3"
+    "ws": "^8.23.4"
   }
 }

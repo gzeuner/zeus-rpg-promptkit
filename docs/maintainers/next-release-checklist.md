@@ -1,7 +1,7 @@
 ---
 Title: Next Release Checklist
 Description: Maintainer checklist for releases after the unified Apache-2.0 consolidation. Historical beta cut records remain below for provenance.
-Last Updated: 2026-09-27
+Last Updated: 2026-12-28
 ---
 
 # Next release checklist (unified public package)
@@ -27,24 +27,69 @@ This checklist prepares public releases. Tag/publish still require the Release
 | `0.3.0`   | Stable follow-up after RC validation and owner approval                           |
 | Hold      | Defer stable publication until candidate evidence and owner decision are complete |
 
-### Architecture recommendation — 2026-09-27
+### Architecture recommendation — 2026-12-28
 
-**The manual accessibility gate is waived by the owner; stable publication still awaits candidate integration, release preparation, and the owner's release decision.**
-This is not a blanket feature freeze or a claim that the current CLI/MCP path is unusable.
+**Keep the multi-user shared-knowledge pilot out of `0.3.0`. Prepare `0.3.0`
+from current `main` after the owner accepts that scope and the security-patched
+candidate. Do not tag or publish without a separate owner authorization.**
 
-The reviewed base is `261324af4c633ad35a306ed9c5b28efa209ab51a`, synchronized with
-`origin/main`. Its required CI checks are green. Local accessibility fixes and the
-earlier API changes are not yet committed or covered by that remote CI result.
-The [accessibility record](../architecture/gui-accessibility-walkthrough.md)
-distinguishes passing keyboard/browser-emulation checks from the owner's informal
-smoke walkthrough. On 2026-09-27 the owner cancelled the formal screenreader and
-visual high-contrast walkthrough for this release. It is no longer a Hold reason;
-no formal screenreader pass or WCAG conformance is claimed.
+This is not a blanket feature freeze or a claim that the current CLI/MCP path is
+unusable. The published prerelease remains `0.3.0-rc.2`. Package metadata on
+`main` stays `0.3.0-rc.2` until the owner chooses the stable version.
+
+The reviewed `main` tip before this readiness work is
+`408e350b819649d3919b4c01ecc12d461c10be7e`. Its required CI checks from
+2026-10-22 were green. Local accessibility fixes mentioned on 2026-09-27 later
+landed through subsequent `main` integrations. The
+[accessibility record](../architecture/gui-accessibility-walkthrough.md)
+still distinguishes passing keyboard/browser-emulation checks from the owner's
+informal smoke walkthrough. On 2026-09-27 the owner cancelled the formal
+screenreader and visual high-contrast walkthrough for this release. It is no
+longer a Hold reason; no formal screenreader pass or WCAG conformance is claimed.
+
+#### Multi-user pilot decision
+
+Two options were evaluated:
+
+| Option | Meaning                                         |
+| ------ | ----------------------------------------------- |
+| A      | Include the multi-user pilot in `0.3.0`         |
+| B      | Keep the multi-user pilot as a subsequent scope |
+
+**Recommendation: B.**
+
+The pilot lives only on `feature/zeus-mehrplatz-pilot` at
+`da18a9de2bb3b925173dfca1ae8a12bdfd120c4c`. It is six commits ahead of `main`,
+has no pull request, and has no GitHub check runs. It adds a new HTTP MCP
+listener, an operator publication API, OAuth token introspection, Compose
+secrets, and a shared SQLite volume. Those runtime paths need `node:sqlite`,
+which is unavailable on Node 20.20.2, while Community CI still requires Node 20
+jobs. Including the pilot now would mix an unreviewed network service, a Node
+engine change, and unrelated fetch work into a stable cut. Synthetic loopback
+tests passed on Node 22; Docker Compose, a live identity provider, and an
+operational retention procedure were not validated for this assessment.
+
+`0.3.0` can proceed from the already integrated `main` surface after the owner
+stable-release decision. The pilot remains follow-on work: open a dedicated PR,
+run CI including Node 20 behavior, exercise Compose and identity-provider
+deployment, and keep it out of this release unless the owner explicitly expands
+scope.
+
+#### Local evidence on the readiness branch
+
+The production audit on unmodified `main` failed
+`npm audit --omit=dev --audit-level=high` because of high-severity `parse5`.
+The readiness branch patches that release blocker and records the Node 20.19
+floor required by the patched parser. After that patch, local Node 20.20.2
+gates listed below passed. Exact `0.3.0` version files, catalog regeneration,
+and `release:preflight -- --version 0.3.0` remain part of the owner-approved
+cut, not of this assessment.
 
 Exit criteria for reconsidering `0.3.0`:
 
 - [x] Owner scope decision recorded (2026-09-27): formal screenreader/visual forced-colors walkthrough removed from this release's required checks; informal owner smoke walkthrough reported, not a formal accessibility pass.
-- [ ] Integrate the reviewed local changes and rerun the release gates on the exact candidate commit.
+- [x] Integrate the reviewed local changes from 2026-09-27; later `main` merges through `#365` closed that integration gap.
+- [x] Record the multi-user pilot recommendation: keep it out of `0.3.0` unless the owner expands scope.
 - [ ] Obtain the owner's stable-release decision; a technical recommendation does not authorize publication.
 - [ ] Prepare the target version, changelog, release notes, and catalog, then pass `release:preflight -- --version 0.3.0`.
 - [ ] Obtain authorization for this release's tag/publish workflow. Historical checked authorization below applies only to its named cut.
@@ -131,6 +176,8 @@ Commercial re-pin complete.
 ## Owner gates (not automated)
 
 - [ ] Stable-release decision (`0.3.0` vs hold)
+- [ ] Confirm the multi-user pilot stays out of `0.3.0` unless scope is expanded
+- [ ] Confirm the Node.js 20.19 floor is acceptable for the stable cut
 - [x] Tag + publish authorization via `workflow_dispatch` Release on `main` (Beta.5)
 - [x] Commercial pin bump to the released Community SHA after the release commit is on `main` (Commercial PR #33)
 - [x] Confirm beta.2 historical attestation exception is **not** reused

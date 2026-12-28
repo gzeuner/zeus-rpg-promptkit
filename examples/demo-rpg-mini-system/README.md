@@ -32,7 +32,7 @@ After:
 
 Prerequisites:
 
-- Node.js 20+
+- Node.js 20.19+
 - dependencies installed (`npm install`)
 
 Run the demo analysis:
