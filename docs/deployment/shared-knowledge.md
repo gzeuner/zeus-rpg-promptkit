@@ -87,7 +87,10 @@ outside the snapshot store.
 1. `prepare(principal, { areaId })` analyzes the configured local source roots
    and returns a candidate ID, base release ID, and source inventory hash.
 2. `review(principal, { areaId, candidateId })` records a review bound to that
-   candidate and its inventory hash. A review against a stale base is refused.
+   candidate and its inventory hash only after the inventory diff succeeds. A
+   failed diff records no new review or review audit event, and a review against
+   a stale base is refused. This call records the review; it is not a read-only
+   preview.
 3. `publish` requires the reviewed candidate, the matching
    `sourceInventoryHash`, and `expectedReleaseId` from the reviewed base. Use
    `null` for the first release. An unreviewed candidate, a stale base, or a

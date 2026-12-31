@@ -119,6 +119,52 @@ test('review is bound to the candidate inventory hash and stale candidates canno
   );
 });
 
+test('a failed review diff cannot authorize publication or write a review audit event', t => {
+  const { root, writer, areas } = fixture(t);
+  const first = writer.prepare(importer, { areaId: 'alpha' });
+  writer.review(reviewer, { areaId: 'alpha', candidateId: first.candidateId });
+  const released = writer.publish(reviewer, {
+    areaId: 'alpha',
+    candidateId: first.candidateId,
+    expectedReleaseId: null,
+    sourceInventoryHash: first.sourceInventoryHash,
+  });
+  fs.writeFileSync(
+    path.join(areas[0].trustedRoots[0].path, 'DEMO.rpgle'),
+    '**free\n// changedcandidateword\n'
+  );
+  const next = writer.prepare(importer, { areaId: 'alpha' });
+  const baseDirectory = path.join(root, 'areas', 'alpha', first.candidateId);
+  const unavailableDirectory = `${baseDirectory}-unavailable`;
+  const review = { areaId: 'alpha', candidateId: next.candidateId };
+  const publish = {
+    ...review,
+    expectedReleaseId: released.releaseId,
+    sourceInventoryHash: next.sourceInventoryHash,
+  };
+  fs.renameSync(baseDirectory, unavailableDirectory);
+  try {
+    assert.throws(() => writer.review(reviewer, review), {
+      reasonCode: REASON_CODES.STORE_UNAVAILABLE,
+    });
+  } finally {
+    fs.renameSync(unavailableDirectory, baseDirectory);
+  }
+  assert.equal(writer.status(reader, { areaId: 'alpha' }).releaseId, released.releaseId);
+  assert.throws(() => writer.publish(reviewer, publish), {
+    reasonCode: REASON_CODES.PUBLISH_INCOMPLETE,
+  });
+  assert.ok(
+    !writer
+      .audit(reviewer, { areaId: 'alpha' })
+      .some(event => event.action === 'review' && event.candidateId === next.candidateId)
+  );
+  const reviewed = writer.review(reviewer, review);
+  assert.equal(reviewed.counts.changed, 1);
+  assert.equal(reviewed.sourceInventoryHash, next.sourceInventoryHash);
+  assert.ok(writer.publish(reviewer, publish).releaseId);
+});
+
 test('four-eyes refuses the same identity for prepare and publish', t => {
   const { writer } = fixture(t);
   const candidate = writer.prepare(dual, { areaId: 'alpha' });

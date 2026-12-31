@@ -375,9 +375,43 @@ function openSharedKnowledge({
         'The active release changed; prepare a new candidate'
       );
     }
+    const base =
+      row.base_release_id &&
+      db.get(
+        `SELECT candidate.* FROM knowledge_release JOIN candidate USING (area_id, candidate_id)
+       WHERE area_id = @areaId AND release_id = @releaseId`,
+        { areaId, releaseId: row.base_release_id }
+      );
+    const diff = planInventoryDiff(
+      base ? listSourceUnits(areaId, base) : [],
+      listSourceUnits(areaId, row)
+    );
+    const entry = unit => ({ rootId: unit.trustedRootId, relativePath: unit.relativePath });
     const reviewedAt = new Date().toISOString();
+    const result = {
+      candidateId,
+      snapshotId: row.snapshot_id,
+      sourceInventoryHash: row.inventory_hash,
+      baseReleaseId: row.base_release_id,
+      currentReleaseId,
+      reviewedBy: principal.subject,
+      reviewedAt,
+      counts: diff.counts,
+      added: diff.added.slice(0, 100).map(entry),
+      changed: diff.changed.slice(0, 100).map(change => entry(change.next)),
+      removed: diff.deleted.slice(0, 100).map(entry),
+    };
+
+    // Record a review only after its complete inventory diff is available.
     db.begin();
     try {
+      // Reject a concurrent publish or restore that occurred while computing the diff.
+      if ((active(areaId)?.release_id ?? null) !== currentReleaseId) {
+        fail(
+          REASON_CODES.CURRENT_POINTER_MISMATCH,
+          'The active release changed; prepare a new candidate'
+        );
+      }
       db.run(
         `UPDATE candidate
          SET reviewed_by = @subject, reviewed_at = @reviewedAt, review_inventory_hash = @inventoryHash
@@ -403,31 +437,7 @@ function openSharedKnowledge({
       db.rollback();
       throw err;
     }
-    const base =
-      row.base_release_id &&
-      db.get(
-        `SELECT candidate.* FROM knowledge_release JOIN candidate USING (area_id, candidate_id)
-       WHERE area_id = @areaId AND release_id = @releaseId`,
-        { areaId, releaseId: row.base_release_id }
-      );
-    const diff = planInventoryDiff(
-      base ? listSourceUnits(areaId, base) : [],
-      listSourceUnits(areaId, row)
-    );
-    const entry = unit => ({ rootId: unit.trustedRootId, relativePath: unit.relativePath });
-    return {
-      candidateId,
-      snapshotId: row.snapshot_id,
-      sourceInventoryHash: row.inventory_hash,
-      baseReleaseId: row.base_release_id,
-      currentReleaseId,
-      reviewedBy: principal.subject,
-      reviewedAt,
-      counts: diff.counts,
-      added: diff.added.slice(0, 100).map(entry),
-      changed: diff.changed.slice(0, 100).map(change => entry(change.next)),
-      removed: diff.deleted.slice(0, 100).map(entry),
-    };
+    return result;
   }
 
   function publish(
