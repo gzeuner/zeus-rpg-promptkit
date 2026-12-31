@@ -34,6 +34,7 @@ const portableExport = require('./export');
 const corpora = require('./corpora');
 const entitled = require('./entitled');
 const processIntelligence = require('./process');
+const { openSharedKnowledge } = require('./sharedKnowledge');
 
 module.exports = {
   // Vocabulary
@@ -135,6 +136,7 @@ module.exports = {
   // Snapshot engine (ZPI-06)
   engine,
   createSnapshotEngine: engine.createSnapshotEngine,
+  openSharedKnowledge,
   openSnapshotEngine: engine.openSnapshotEngine,
   createBaselineAnalyzer: engine.createBaselineAnalyzer,
   planInventoryDiff: engine.planInventoryDiff,

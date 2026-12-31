@@ -39,6 +39,8 @@ module.exports = {
       'tests/contribution-staging.test.js',
       'tests/contribution-exchange.test.js',
       'tests/project-intelligence-publication.test.js',
+      'tests/mcp-shared-knowledge-http.test.js',
+      'tests/shared-knowledge-compose.test.js',
       'tests/contribution-publication.test.js',
       'tests/provider-contribution.test.js',
       'tests/verification-receipt.test.js',
@@ -73,6 +75,11 @@ module.exports = {
       'tests/resources-command.test.js',
       'tests/runtime-config-public-example.test.js',
       'tests/runtime-config.test.js',
+    ],
+    pilot: [
+      'tests/project-intelligence-shared-knowledge.test.js',
+      'tests/shared-knowledge-pilot.test.js',
+      'tests/shared-knowledge-security.test.js',
     ],
     unit: [
       'tests/gui-workbench-contracts.test.js',

@@ -9,6 +9,7 @@
     "./module-contract-test": "./src/modules/contractTestKit.js",
     "./project-intelligence-contracts": "./src/projectIntelligence/index.js",
     "./project-intelligence": "./src/projectIntelligence/index.js",
+    "./shared-knowledge-mcp": "./src/mcp/sharedKnowledgeHttp.js",
     "./generation-assurance": "./src/generationAssurance/index.js",
     "./db2-test-intelligence": "./src/db2TestIntelligence/index.js",
     "./ibmi-validation": "./src/ibmiValidation/index.js",
@@ -65,6 +66,7 @@
     "repo:control": "node scripts/repository-control.js",
     "test:repository-control": "node --test tests/repository-control.test.js",
     "test:deployment:community": "node --test tests/community-deployment.test.js",
+    "test:shared-knowledge-pilot": "node scripts/run-shared-knowledge-pilot-tests.js",
     "test:release-integrity": "node --test tests/release-integrity.test.js",
     "test:cli-help": "node --test tests/cli-help.test.js && npm run package:smoke",
     "test:built-in": "node --test tests/consolidated-entitlement.test.js tests/consolidated-registration.test.js tests/consolidated-generationAssurance.test.js tests/consolidated-db2TestIntelligence.test.js tests/consolidated-ibmiValidation.test.js tests/consolidated-projectIntelligence.test.js tests/consolidated-productSurface.test.js"

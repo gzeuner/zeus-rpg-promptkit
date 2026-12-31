@@ -70,11 +70,10 @@ engine change, and unrelated fetch work into a stable cut. Synthetic loopback
 tests passed on Node 22; Docker Compose, a live identity provider, and an
 operational retention procedure were not validated for this assessment.
 
-`0.3.0` can proceed from the already integrated `main` surface after the owner
-stable-release decision. The pilot remains follow-on work: open a dedicated PR,
-run CI including Node 20 behavior, exercise Compose and identity-provider
-deployment, and keep it out of this release unless the owner explicitly expands
-scope.
+`0.3.0` remains prepared and unpublished. Tag and Release workflow dispatch
+stay owner-gated. The multi-user pilot is follow-on integration work on
+`feature/zeus-mehrplatz-integration`; it does not change the prepared `0.3.0`
+package identity and does not authorize publication.
 
 #### Local evidence on the readiness branch
 

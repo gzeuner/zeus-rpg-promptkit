@@ -563,6 +563,103 @@ test('main accepts an explicitly authorized release-candidate merge', async () =
     false
   );
 });
+
+test('main accepts a prepared unpublished package identity without treating it as publish authorization', async () => {
+  const cfg = config();
+  const value = report('main');
+  await evaluateMain({
+    report: value,
+    wait: true,
+    timeoutSeconds: 20,
+    pollSeconds: 5,
+    config: cfg,
+    probes: mainProbes(cfg, {
+      fetchReleases: async () => [{ tag_name: 'v0.3.0-rc.2' }],
+      fetchCompare: async () => ({ ahead_by: 4, behind_by: 0 }),
+    }),
+    packageVersion: '0.3.0',
+    releaseCandidate: {
+      schemaVersion: 'release-candidate/v1',
+      sourceSha: SHA_B,
+      version: '0.3.0',
+      lastPublishedTag: 'v0.3.0-rc.2',
+      status: 'prepared',
+    },
+  });
+  assert.equal(
+    value.warnings.some(item => item.code === 'RELEASE_VERSION_MISMATCH'),
+    false
+  );
+});
+
+test('prepared release metadata does not hide unexpected version drift', async () => {
+  const cfg = config();
+  const cases = [
+    {
+      packageVersion: '0.3.1',
+      releaseCandidate: {
+        schemaVersion: 'release-candidate/v1',
+        sourceSha: SHA_B,
+        version: '0.3.0',
+        lastPublishedTag: 'v0.3.0-rc.2',
+        status: 'prepared',
+      },
+    },
+    {
+      packageVersion: '0.3.0',
+      releaseCandidate: {
+        schemaVersion: 'release-candidate/v1',
+        sourceSha: SHA_B,
+        version: '0.3.0',
+        lastPublishedTag: 'v0.3.0-rc.1',
+        status: 'prepared',
+      },
+    },
+    {
+      packageVersion: '0.3.0',
+      releaseCandidate: {
+        schemaVersion: 'release-candidate/v1',
+        sourceSha: SHA_B,
+        version: '0.3.0',
+        lastPublishedTag: 'v0.3.0-rc.2',
+        status: 'authorized',
+      },
+      compare: { ahead_by: 4, behind_by: 0 },
+    },
+    {
+      packageVersion: '0.3.0',
+      releaseCandidate: {
+        schemaVersion: 'release-candidate/v1',
+        sourceSha: SHA_B,
+        version: '0.3.0',
+        lastPublishedTag: 'v0.3.0-rc.2',
+        status: 'prepared',
+      },
+      compare: { ahead_by: 0, behind_by: 1 },
+    },
+  ];
+  for (const entry of cases) {
+    const value = report('main');
+    await evaluateMain({
+      report: value,
+      wait: true,
+      timeoutSeconds: 20,
+      pollSeconds: 5,
+      config: cfg,
+      probes: mainProbes(cfg, {
+        fetchReleases: async () => [{ tag_name: 'v0.3.0-rc.2' }],
+        fetchCompare: async () => entry.compare || { ahead_by: 4, behind_by: 0 },
+      }),
+      packageVersion: entry.packageVersion,
+      releaseCandidate: entry.releaseCandidate,
+    });
+    assert.ok(
+      value.warnings.some(item => item.code === 'RELEASE_VERSION_MISMATCH'),
+      JSON.stringify(entry)
+    );
+  }
+});
+
 test('main SHA changes are not reported healthy', async () => {
   const cfg = config();
   const value = report('main');

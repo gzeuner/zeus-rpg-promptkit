@@ -73,7 +73,7 @@ test('community docs provide a synthetic external secret-injection example', () 
 test('CI provides real container evidence without suppressing failures', () => {
   const section = workflow.slice(
     workflow.indexOf('community-container:'),
-    workflow.indexOf('  # Boundary guards')
+    workflow.indexOf('  shared-knowledge-pilot:')
   );
   assert.match(section, /runs-on: ubuntu-latest/);
   assert.match(section, /npm run test:deployment:community/);

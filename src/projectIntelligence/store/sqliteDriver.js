@@ -28,7 +28,10 @@ function probeNodeSqlite() {
  * Thin sync SQLite driver over Node's experimental DatabaseSync.
  * Fail-closed when the binding is unavailable.
  */
-function openSqliteDatabase(dbPath, { readOnly = false } = {}) {
+function openSqliteDatabase(dbPath, { readOnly = false, journalMode = 'WAL' } = {}) {
+  if (journalMode !== 'WAL' && journalMode !== 'DELETE') {
+    fail(REASON_CODES.SCHEMA_INVALID, 'SQLite journal mode must be WAL or DELETE');
+  }
   const probe = probeNodeSqlite();
   if (!probe.available) {
     fail(
@@ -58,7 +61,7 @@ function openSqliteDatabase(dbPath, { readOnly = false } = {}) {
   if (!readOnly) {
     try {
       db.exec('PRAGMA foreign_keys = ON;');
-      db.exec('PRAGMA journal_mode = WAL;');
+      db.exec(`PRAGMA journal_mode = ${journalMode};`);
       db.exec('PRAGMA synchronous = NORMAL;');
       db.exec('PRAGMA busy_timeout = 3000;');
     } catch {

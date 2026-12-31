@@ -31,6 +31,13 @@ function resolveIndexDir(options = {}) {
   fail(REASON_CODES.PATH_UNSAFE, 'indexDir or knowledgeRoot is required');
 }
 
+function resolveSnapshotIndexDir(knowledgeRoot, snapshotId, { allowLegacy = false } = {}) {
+  const legacyDir = resolveIndexDir({ knowledgeRoot });
+  const snapshotKey = createHash('sha256').update(snapshotId).digest('hex');
+  const snapshotDir = path.join(legacyDir, 'snapshots', snapshotKey);
+  return allowLegacy && !exists(snapshotDir) ? legacyDir : snapshotDir;
+}
+
 function indexPaths(indexDir) {
   const root = path.resolve(indexDir);
   return {
@@ -175,6 +182,7 @@ function exists(indexDir) {
 
 module.exports = {
   resolveIndexDir,
+  resolveSnapshotIndexDir,
   indexPaths,
   writeJsonAtomic,
   loadIndexFiles,

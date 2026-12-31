@@ -137,6 +137,8 @@ jobs:
             Start-Sleep -Seconds $delaySeconds
           }
       - run: npm run package:smoke
+      - name: Shared knowledge pilot tests
+        run: npm run test:shared-knowledge-pilot
 
   package-smoke:
     name: Package Smoke
@@ -221,6 +223,55 @@ jobs:
           docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m
           --mount type=tmpfs,destination=/data/artifacts
           zeus-rpg-promptkit:community --help
+
+  shared-knowledge-pilot:
+    name: Shared Knowledge Pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci
+      - name: Require node:sqlite and run pilot tests
+        run: npm run test:shared-knowledge-pilot
+      - name: Validate shared knowledge Compose model
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          mkdir -p "$work/sources/demo-a" "$work/sources/demo-b"
+          printf '%s\n' '**free' > "$work/sources/demo-a/DEMO.rpgle"
+          printf '%s\n' '**free' > "$work/sources/demo-b/DEMO.rpgle"
+          printf '%s\n' 'synthetic-admin-secret' > "$work/admin.secret"
+          printf '%s\n' 'synthetic-mcp-secret' > "$work/mcp.secret"
+          # Compose bind-mounts these files with host ownership. The image runs as
+          # uid 1000, while the GitHub runner is a different uid, so mode 600 is unreadable.
+          chmod 644 "$work/admin.secret" "$work/mcp.secret"
+          python3 - <<'PY' > "$work/pilot.json"
+          import json
+          from pathlib import Path
+          cfg = json.loads(Path('config/shared-knowledge-pilot.example.json').read_text())
+          cfg['areas'][0]['trustedRoots'][0]['path'] = '/data/sources/demo-a'
+          cfg['areas'][1]['trustedRoots'][0]['path'] = '/data/sources/demo-b'
+          print(json.dumps(cfg))
+          PY
+          export ZEUS_PILOT_CONFIG="$work/pilot.json"
+          export ZEUS_PILOT_SOURCES="$work/sources"
+          export ZEUS_PILOT_ADMIN_SECRET="$work/admin.secret"
+          export ZEUS_PILOT_MCP_SECRET="$work/mcp.secret"
+          docker compose -f compose.shared-knowledge.yml config --quiet
+          docker compose -f compose.shared-knowledge.yml build
+          project="zeus-pilot-ci-${GITHUB_RUN_ID}"
+          cleanup() {
+            docker compose -p "$project" -f compose.shared-knowledge.yml down --volumes --remove-orphans
+          }
+          trap 'status=$?; if [ "$status" -ne 0 ]; then docker compose -p "$project" -f compose.shared-knowledge.yml ps -a; docker compose -p "$project" -f compose.shared-knowledge.yml logs --no-color; fi; cleanup; exit "$status"' EXIT
+          docker compose -p "$project" -f compose.shared-knowledge.yml up -d --wait
+          curl --fail --silent --show-error --max-time 2 http://127.0.0.1:4790/healthz
+          curl --fail --silent --show-error --max-time 2 http://127.0.0.1:4791/healthz
+          docker compose -p "$project" -f compose.shared-knowledge.yml ps
   # Boundary guards run in parallel via their own workflows (distinct security value).
   # See demo-safety-check.yml, public-knowledge-claims.yml, runtime-config-boundary.yml
 
@@ -238,6 +289,7 @@ jobs:
         test-windows-22,
         package-smoke,
         portable-e2e,
+        shared-knowledge-pilot,
       ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -269,6 +321,7 @@ jobs:
         test-windows-22,
         package-smoke,
         portable-e2e,
+        shared-knowledge-pilot,
       ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -54,6 +54,9 @@ All subsequent implementation and agent guidance must be consistent with these d
 - ZPI work must follow the ownership, default-backend, provenance, snapshot, and retrieval-policy
   rules captured in ADR-009 through ADR-013. Delivery status and non-claims:
   [`../knowledgebase/zpi-closure-status.md`](../knowledgebase/zpi-closure-status.md).
+- The optional shared-knowledge pilot is documented in
+  [`../deployment/shared-knowledge.md`](../deployment/shared-knowledge.md). It does not change the
+  local Community CLI or MCP stdio contracts.
 - Built-in and external modules must use the trusted in-process registrar and module descriptor
   contracts (ADR-006 executable subset; see `docs/modules/authoring-external-module-registration.md`).
   Runtime entitlement is a product policy, not a source-license boundary (ADR-014).

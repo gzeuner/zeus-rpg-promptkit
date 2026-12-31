@@ -94,3 +94,7 @@ config` and a local build. CI/static tests must not claim a Docker build when
 Docker is unavailable. This reference intentionally makes no claim of
 Kubernetes, VPC, registry, backup, retention, certification, or production
 readiness; those operational concerns belong to the private Enterprise module.
+
+The optional multi-user shared-knowledge pilot uses a separate Compose file
+and is documented in [`shared-knowledge-pilot.md`](shared-knowledge-pilot.md).
+It is not started by the Community `zeus` or `local-provider` profiles.

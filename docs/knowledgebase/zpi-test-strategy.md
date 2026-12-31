@@ -52,6 +52,8 @@ Use a pinned synthetic corpus only. Required integration themes:
 
 - create, publish, reopen, and query a public snapshot
 - atomic publish and rollback behavior for interrupted writes
+- failed candidate index builds leave the current snapshot and its search index readable, including
+  for a newly opened reader and when the current snapshot uses the legacy index layout
 - path traversal and symlink or junction escape refusal under trusted roots
 - corrupt or partially published search state refusal or documented rebuild path
 - full rebuild versus incremental semantic equivalence
